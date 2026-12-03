@@ -45,6 +45,14 @@ class TactileTrial:
         return np.hstack(parts)
 
 
+def align_stream(src_times: np.ndarray, values: np.ndarray, dst_times: np.ndarray) -> np.ndarray:
+    """Linearly resample a (N, k) sensor stream onto dst_times, e.g. 1 kHz F/T onto GelSight frames."""
+    values = np.asarray(values, dtype=float)
+    flat = values.reshape(values.shape[0], -1)
+    out = np.column_stack([np.interp(dst_times, src_times, flat[:, j]) for j in range(flat.shape[1])])
+    return out.reshape((len(dst_times),) + values.shape[1:])
+
+
 def save_trial(path: str | Path, trial: TactileTrial) -> None:
     """Persist a trial as a portable NumPy archive."""
     output_path = Path(path)
