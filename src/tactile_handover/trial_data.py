@@ -17,6 +17,8 @@ class TactileTrial:
     timestamps: np.ndarray
     release_time: int | None = None
     metadata: dict[str, Any] = field(default_factory=dict)
+    wrench: np.ndarray | None = None  # (T, 6) wrist F/T: Fx, Fy, Fz, Tx, Ty, Tz
+    proprio: np.ndarray | None = None  # (T, k) robot state, e.g. joints, gripper width
 
     def __post_init__(self) -> None:
         self.tactile = np.asarray(self.tactile, dtype=float)
@@ -27,6 +29,20 @@ class TactileTrial:
             raise ValueError("timestamps must have one value per tactile frame")
         if self.release_time is not None and not 0 <= self.release_time <= self.tactile.shape[0]:
             raise ValueError("release_time must fall within the trial")
+        if self.wrench is not None:
+            self.wrench = np.asarray(self.wrench, dtype=float)
+            if self.wrench.shape != (self.tactile.shape[0], 6):
+                raise ValueError("wrench must have shape (frames, 6)")
+        if self.proprio is not None:
+            self.proprio = np.asarray(self.proprio, dtype=float)
+            if self.proprio.ndim != 2 or self.proprio.shape[0] != self.tactile.shape[0]:
+                raise ValueError("proprio must have shape (frames, k)")
+
+    def model_input(self) -> np.ndarray:
+        """Per-frame concatenation of flattened tactile, wrench and proprio."""
+        parts = [self.tactile.reshape(self.tactile.shape[0], -1)]
+        parts += [p for p in (self.wrench, self.proprio) if p is not None]
+        return np.hstack(parts)
 
 
 def save_trial(path: str | Path, trial: TactileTrial) -> None:
@@ -38,11 +54,13 @@ def save_trial(path: str | Path, trial: TactileTrial) -> None:
         "release_time": trial.release_time,
         "metadata": trial.metadata,
     }
+    optional = {k: v for k, v in (("wrench", trial.wrench), ("proprio", trial.proprio)) if v is not None}
     np.savez_compressed(
         output_path,
         tactile=trial.tactile,
         timestamps=trial.timestamps,
         metadata=json.dumps(metadata),
+        **optional,
     )
 
 
@@ -57,6 +75,8 @@ def load_trial(path: str | Path) -> TactileTrial:
             timestamps=archive["timestamps"],
             release_time=metadata.get("release_time"),
             metadata=dict(metadata.get("metadata", {})),
+            wrench=archive["wrench"] if "wrench" in archive else None,
+            proprio=archive["proprio"] if "proprio" in archive else None,
         )
 
 

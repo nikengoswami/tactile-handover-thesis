@@ -46,6 +46,26 @@ class TrialDataTests(unittest.TestCase):
         self.assertEqual(restored.trial_id, trial.trial_id)
         self.assertEqual(restored.release_time, trial.release_time)
         self.assertEqual(restored.metadata, trial.metadata)
+        self.assertIsNone(restored.wrench)
+
+    def test_wrench_and_proprio_round_trip_and_model_input(self) -> None:
+        trial = TactileTrial(
+            trial_id="trial-ft",
+            tactile=np.zeros((3, 2, 2)),
+            timestamps=np.array([0.0, 0.1, 0.2]),
+            wrench=np.ones((3, 6)),
+            proprio=np.full((3, 1), 0.08),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            path = f"{directory}/trial.npz"
+            save_trial(path, trial)
+            restored = load_trial(path)
+
+        np.testing.assert_array_equal(restored.wrench, trial.wrench)
+        np.testing.assert_array_equal(restored.proprio, trial.proprio)
+        self.assertEqual(restored.model_input().shape, (3, 4 + 6 + 1))
+        with self.assertRaises(ValueError):
+            TactileTrial("bad", np.zeros((3, 2)), np.zeros(3), wrench=np.ones((3, 5)))
 
 
 if __name__ == "__main__":
