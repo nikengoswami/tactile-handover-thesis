@@ -1,6 +1,6 @@
 """Compare release methods (learned per modality vs force rules) on trials; print a table, save JSON.
 
-Usage: python scripts/run_release_experiment.py [--trials N] [--trial-dir DIR] [--out results/release_experiment.json]
+Usage: python scripts/run_release_experiment.py [--trials N] [--trial-dir DIR [--label ft|marker]] [--out results/release_experiment.json]
 Without --trial-dir, synthetic trials from handover_sim are used.
 """
 from __future__ import annotations
@@ -13,7 +13,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.tactile_handover.handover_sim import generate_handover_trials
-from src.tactile_handover.release_experiment import run_release_experiment
+from src.tactile_handover.release_experiment import label_from_wrench, run_release_experiment
 from src.tactile_handover.trial_data import load_trial
 
 
@@ -21,12 +21,18 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--trials", type=int, default=300)
     parser.add_argument("--trial-dir", type=Path)
+    parser.add_argument("--label", choices=["marker", "ft"], default="ft",
+                        help="real data: release label from the Enter marker or from wrist F/T load transfer")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--out", type=Path, default=Path("results/release_experiment.json"))
     args = parser.parse_args()
 
     if args.trial_dir:
         trials = [load_trial(p) for p in sorted(args.trial_dir.glob("*.npz"))]
+        if args.label == "ft":
+            for t in trials:
+                t.metadata["marker_release"] = t.release_time
+                t.release_time = label_from_wrench(t)
     else:
         trials = generate_handover_trials(args.trials, seed=args.seed)
     results = run_release_experiment(trials, seed=args.seed)

@@ -63,6 +63,19 @@ def frame_labels(trial: TactileTrial) -> np.ndarray:
     return y
 
 
+def label_from_wrench(trial: TactileTrial, fraction: float = 0.8, smooth: int = 5,
+                      baseline_frames: int = 5) -> int | None:
+    """Offline safe-release label: first frame where the robot's load (from smoothed wrist Fz,
+    non-causal is fine offline) has dropped by `fraction` of the weight held at the start.
+    Only frames before the recorded release are searched, because after the gripper opens the
+    load drops anyway. None = load never transferred (failed handover, or the robot let go early)."""
+    fz = np.convolve(trial.wrench[:, 2], np.ones(smooth) / smooth, mode="same")
+    fz0 = trial.wrench[:baseline_frames, 2].mean()
+    end = trial.release_time if trial.release_time is not None else len(fz)
+    hits = np.flatnonzero(fz[:end] - fz0 >= fraction * -fz0)
+    return int(hits[0]) if hits.size else None
+
+
 def first_release(decisions: np.ndarray) -> int | None:
     hits = np.flatnonzero(decisions)
     return int(hits[0]) if hits.size else None

@@ -5,6 +5,7 @@ import numpy as np
 from src.tactile_handover.handover_sim import generate_handover_trial, generate_handover_trials
 from src.tactile_handover.release_experiment import (
     contact_centroid,
+    label_from_wrench,
     run_release_experiment,
     score_trials,
     window_features,
@@ -32,6 +33,14 @@ class ReleaseExperimentTests(unittest.TestCase):
         self.assertAlmostEqual(s["missed"], 1 / 3)
         self.assertEqual(s["false_release"], 1.0)
         self.assertAlmostEqual(s["delay_s"], 2 / 25)
+
+    def test_label_from_wrench_recovers_safe_point(self) -> None:
+        trial = generate_handover_trial("w", mass_kg=1.0, seed=4)
+        truth = trial.release_time
+        trial.release_time = len(trial.timestamps) - 1  # marker: robot released at the end
+        self.assertLessEqual(abs(label_from_wrench(trial) - truth), 2)
+        fake = generate_handover_trial("n", mass_kg=1.0, human_takes=False, seed=5)
+        self.assertIsNone(label_from_wrench(fake))
 
     def test_experiment_runs_all_methods(self) -> None:
         results = run_release_experiment(generate_handover_trials(40, seed=1))
