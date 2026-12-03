@@ -1,0 +1,154 @@
+"""Trial-level release experiment: which signals let the robot release safely and quickly?
+
+Per-frame signals are taken relative to the first frames (robot holding the object still),
+summarised over a short sliding window, fed to a classifier, and run closed-loop through
+ThresholdReleasePolicy. Outcomes are counted per trial, the way a handover study reports them.
+"""
+from __future__ import annotations
+
+from collections import defaultdict
+from typing import Callable
+
+import numpy as np
+
+from .models import ReleasePredictor
+from .release_policy import ThresholdReleasePolicy
+from .trial_data import TactileTrial
+
+MODALITIES = {
+    "tactile": ("tactile",),
+    "ft": ("ft",),
+    "tactile+ft": ("tactile", "ft"),
+    "tactile+ft+proprio": ("tactile", "ft", "proprio"),
+}
+
+
+def contact_centroid(frames: np.ndarray) -> np.ndarray:
+    """(T, H, W) maps -> (T, 3): centroid x, centroid y, mean intensity (shear proxy + pressure)."""
+    frames = np.asarray(frames, dtype=float)
+    h, w = frames.shape[1:3]
+    mass = frames.sum(axis=(1, 2)) + 1e-9
+    ys, xs = np.mgrid[0:h, 0:w]
+    cx = (frames * xs).sum(axis=(1, 2)) / mass
+    cy = (frames * ys).sum(axis=(1, 2)) / mass
+    return np.column_stack([cx, cy, frames.mean(axis=(1, 2))])
+
+
+def frame_signals(trial: TactileTrial, parts: tuple[str, ...], baseline_frames: int = 5) -> np.ndarray:
+    """Per-frame signals for the chosen modalities, minus their value at the start of the trial."""
+    blocks = []
+    if "tactile" in parts:
+        blocks.append(contact_centroid(trial.tactile))
+    if "ft" in parts:
+        blocks.append(trial.wrench)
+    if "proprio" in parts:
+        blocks.append(trial.proprio)
+    sig = np.hstack(blocks)
+    return sig - sig[:baseline_frames].mean(axis=0)
+
+
+def window_features(sig: np.ndarray, window: int) -> np.ndarray:
+    """(T, k) -> (T, 3k): current value, change over the window, std over the window. Causal."""
+    out = np.zeros((sig.shape[0], 3 * sig.shape[1]))
+    for t in range(sig.shape[0]):
+        w = sig[max(0, t - window + 1): t + 1]
+        out[t] = np.concatenate([w[-1], w[-1] - w[0], w.std(axis=0)])
+    return out
+
+
+def frame_labels(trial: TactileTrial) -> np.ndarray:
+    y = np.zeros(trial.tactile.shape[0], dtype=int)
+    if trial.release_time is not None:
+        y[trial.release_time:] = 1
+    return y
+
+
+def first_release(decisions: np.ndarray) -> int | None:
+    hits = np.flatnonzero(decisions)
+    return int(hits[0]) if hits.size else None
+
+
+def score_trials(trials: list[TactileTrial], release_frames: list[int | None], tolerance_s: float = 0.1) -> dict:
+    """false_release: released when the human never took the load. early: released more than
+    tolerance_s before the safe point. missed: never released in a real handover.
+    delay_s: mean signed timing (release - safe point) of the non-early releases."""
+    n_fake = sum(t.release_time is None for t in trials)
+    n_real = len(trials) - n_fake
+    false_rel = early = missed = 0
+    delays = []
+    for trial, r in zip(trials, release_frames):
+        if trial.release_time is None:
+            false_rel += r is not None
+        elif r is None:
+            missed += 1
+        else:
+            dt = float(trial.timestamps[r] - trial.timestamps[trial.release_time])
+            if dt < -tolerance_s:
+                early += 1
+            else:
+                delays.append(dt)
+    return {
+        "n": len(trials),
+        "false_release": false_rel / max(n_fake, 1),
+        "early_release": early / max(n_real, 1),
+        "missed": missed / max(n_real, 1),
+        "unsafe": (false_rel + early) / len(trials),
+        "delay_s": float(np.mean(delays)) if delays else float("nan"),
+    }
+
+
+def learned_policy(train: list[TactileTrial], parts: tuple[str, ...], window: int = 5,
+                   threshold: float = 0.6) -> Callable[[TactileTrial], int | None]:
+    X = np.vstack([window_features(frame_signals(t, parts), window) for t in train])
+    y = np.concatenate([frame_labels(t) for t in train])
+    mean, std = X.mean(axis=0), X.std(axis=0) + 1e-9
+    model = ReleasePredictor().fit((X - mean) / std, y)
+
+    def run(trial: TactileTrial) -> int | None:
+        feats = (window_features(frame_signals(trial, parts), window) - mean) / std
+        policy = ThresholdReleasePolicy(threshold=threshold)
+        probs = model.predict_proba(feats)[:, 1]
+        return first_release(np.array([d.should_release for d in policy.decide_sequence(probs)]))
+
+    return run
+
+
+def force_rule_fixed(delta_n: float = 2.0) -> Callable[[TactileTrial], int | None]:
+    """Release when wrist Fz has risen by a fixed amount (robot feels the load leave)."""
+    return lambda trial: first_release(frame_signals(trial, ("ft",))[:, 2] >= delta_n)
+
+
+def force_rule_relative(fraction: float = 0.8) -> Callable[[TactileTrial], int | None]:
+    """Release when the robot's load has dropped by `fraction` of the weight held at the start."""
+    def run(trial: TactileTrial) -> int | None:
+        fz = trial.wrench[:, 2]
+        load0 = -fz[:5].mean()
+        return first_release(fz - fz[:5].mean() >= fraction * load0)
+    return run
+
+
+def run_release_experiment(trials: list[TactileTrial], test_fraction: float = 0.3, seed: int = 0) -> dict:
+    """Split by trial, train each modality, score all methods overall and per object mass."""
+    rng = np.random.default_rng(seed)
+    idx = rng.permutation(len(trials))
+    n_test = max(1, int(len(trials) * test_fraction))
+    test = [trials[i] for i in idx[:n_test]]
+    train = [trials[i] for i in idx[n_test:]]
+
+    methods = {name: learned_policy(train, parts) for name, parts in MODALITIES.items()}
+    methods["ft_rule_fixed_2N"] = force_rule_fixed()
+    methods["ft_rule_relative_80%"] = force_rule_relative()
+
+    results = {}
+    for name, policy in methods.items():
+        releases = [policy(t) for t in test]
+        by_mass = defaultdict(lambda: ([], []))
+        for t, r in zip(test, releases):
+            key = t.metadata.get("mass_kg", "?")
+            by_mass[key][0].append(t)
+            by_mass[key][1].append(r)
+        results[name] = {
+            "overall": score_trials(test, releases),
+            "by_mass": {m: score_trials(ts, rs) for m, (ts, rs) in sorted(by_mass.items())},
+        }
+    return results

@@ -1,0 +1,44 @@
+import unittest
+
+import numpy as np
+
+from src.tactile_handover.handover_sim import generate_handover_trial, generate_handover_trials
+from src.tactile_handover.release_experiment import (
+    contact_centroid,
+    run_release_experiment,
+    score_trials,
+    window_features,
+)
+
+
+class ReleaseExperimentTests(unittest.TestCase):
+    def test_centroid_tracks_blob(self) -> None:
+        frames = np.zeros((1, 8, 8))
+        frames[0, 2, 6] = 1.0
+        np.testing.assert_allclose(contact_centroid(frames)[0], [6.0, 2.0, 1 / 64])
+
+    def test_window_features_are_causal(self) -> None:
+        sig = np.arange(10, dtype=float).reshape(10, 1)
+        feats = window_features(sig, 3)
+        np.testing.assert_allclose(feats[5], [5.0, 2.0, np.std([3.0, 4.0, 5.0])])
+        np.testing.assert_allclose(feats[0], [0.0, 0.0, 0.0])
+
+    def test_scoring_counts_each_outcome(self) -> None:
+        real = generate_handover_trial("r", seed=1)
+        fake = generate_handover_trial("f", human_takes=False, seed=2)
+        rt = real.release_time
+        s = score_trials([real, real, real, fake], [rt - 10, rt + 2, None, 3])
+        self.assertAlmostEqual(s["early_release"], 1 / 3)
+        self.assertAlmostEqual(s["missed"], 1 / 3)
+        self.assertEqual(s["false_release"], 1.0)
+        self.assertAlmostEqual(s["delay_s"], 2 / 25)
+
+    def test_experiment_runs_all_methods(self) -> None:
+        results = run_release_experiment(generate_handover_trials(40, seed=1))
+        self.assertIn("tactile+ft", results)
+        self.assertIn("ft_rule_relative_80%", results)
+        self.assertLessEqual(results["tactile+ft"]["overall"]["unsafe"], 1.0)
+
+
+if __name__ == "__main__":
+    unittest.main()
