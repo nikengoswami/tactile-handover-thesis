@@ -117,12 +117,15 @@ def learned_policy(train: list[TactileTrial], parts: tuple[str, ...], window: in
     mean, std = X.mean(axis=0), X.std(axis=0) + 1e-9
     model = ReleasePredictor().fit((X - mean) / std, y)
 
-    def run(trial: TactileTrial) -> int | None:
+    def proba(trial: TactileTrial) -> np.ndarray:
         feats = (window_features(frame_signals(trial, parts), window) - mean) / std
-        policy = ThresholdReleasePolicy(threshold=threshold)
-        probs = model.predict_proba(feats)[:, 1]
-        return first_release(np.array([d.should_release for d in policy.decide_sequence(probs)]))
+        return model.predict_proba(feats)[:, 1]
 
+    def run(trial: TactileTrial) -> int | None:
+        policy = ThresholdReleasePolicy(threshold=threshold)
+        return first_release(np.array([d.should_release for d in policy.decide_sequence(proba(trial))]))
+
+    run.proba = proba  # per-frame release probability, for plots
     return run
 
 

@@ -6,6 +6,7 @@ from src.tactile_handover.handover_sim import generate_handover_trial, generate_
 from src.tactile_handover.release_experiment import (
     contact_centroid,
     label_from_wrench,
+    learned_policy,
     run_release_experiment,
     score_trials,
     window_features,
@@ -47,6 +48,16 @@ class ReleaseExperimentTests(unittest.TestCase):
         self.assertIn("tactile+ft", results)
         self.assertIn("ft_rule_relative_80%", results)
         self.assertLessEqual(results["tactile+ft"]["overall"]["unsafe"], 1.0)
+
+    def test_learned_policy_exposes_frame_probabilities(self) -> None:
+        policy = learned_policy(generate_handover_trials(30, seed=2), ("tactile", "ft"))
+        trial = generate_handover_trial("t", seed=5)
+        probs = policy.proba(trial)
+        self.assertEqual(probs.shape, (trial.tactile.shape[0],))
+        self.assertTrue(((probs >= 0) & (probs <= 1)).all())
+        release = policy(trial)
+        if release is not None:
+            self.assertGreaterEqual(probs[release], 0.6)
 
 
 if __name__ == "__main__":
