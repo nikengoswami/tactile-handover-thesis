@@ -1,6 +1,6 @@
 """Run a saved release model live: record all sensors, decide on every new GelSight frame, and
 (only with --execute) open the gripper when the model says release. Saves the trial like
-record_handover.py, with the policy's release as the release event, and prints its timing
+record_handover.py; the decision is event 'release' if the gripper opened, else 'policy_release', and prints its timing
 against the offline F/T label.
 
 Usage: python scripts/run_online_release.py --model results/release_model.npz --participant p01 \
@@ -57,12 +57,16 @@ def run_trial(model, sources, arm, execute: bool, raw_tactile: bool, timeout_s: 
         while released is None and time.monotonic() - t0 < timeout_s:
             n = len(tac.times)
             for i in range(done, n):  # every frame in order, so features match offline
-                d = releaser.step(tac.values[i], latest_before(ft, tac.times[i]), latest_before(prop, tac.times[i]))
+                w, q = latest_before(ft, tac.times[i]), latest_before(prop, tac.times[i])
+                if (ft is not None and w is None) or (prop is not None and q is None):
+                    continue  # sensor threads start at different times: skip until all have reported
+                d = releaser.step(tac.values[i], w, q)
                 if d.should_release:
                     released = tac.times[i]
-                    rec.mark("release")
                     if execute and arm is not None:
                         arm.open_gripper()
+                    # "release" only for a real opening: the offline F/T label stops searching there
+                    rec.mark("release" if execute and arm is not None else "policy_release")
                     print(f"  RELEASE at {released - tac.times[0]:.2f} s (p={d.probability:.2f})"
                           f"{'' if execute else '  [dry run: gripper not opened]'}")
                     break
@@ -111,12 +115,15 @@ def main() -> None:
                                              "mass_kg": args.mass, "online_model": str(args.model),
                                              "executed": bool(args.execute and not args.fake)})
     save_trial(args.out / f"{trial_id}.npz", trial)
-    if trial.release_time is not None:
-        fz, r = trial.wrench[:, 2], trial.release_time
+    ev = trial.metadata["events_s"]
+    key = "release" if "release" in ev else "policy_release"
+    if key in ev:
+        r = min(int(np.searchsorted(trial.timestamps, ev[key])), len(trial.timestamps) - 1)
+        fz = trial.wrench[:, 2]
         share = (fz[max(0, r - 2): r + 1].mean() - fz[:5].mean()) / -fz[:5].mean()
         label = label_from_wrench(trial)
         timing = f", {trial.timestamps[r] - trial.timestamps[label]:+.2f} s vs F/T label" if label is not None else ""
-        print(f"  at release the human held {share:.0%} of the load (label: 80%){timing}")
+        print(f"  at {key} the human held {share:.0%} of the load (label: 80%){timing}")
     print(f"  saved {args.out / (trial_id + '.npz')}  rates {trial.metadata['rates_hz']}")
 
 

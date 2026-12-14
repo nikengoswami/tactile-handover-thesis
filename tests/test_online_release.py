@@ -52,6 +52,41 @@ class OnlineReleaseTests(unittest.TestCase):
         decisions = self.run_online(trial, raw_tactile=True, frames=raw)
         np.testing.assert_allclose([d.probability for d in decisions], self.model.proba(as_recorded), atol=1e-9)
 
+    def test_live_loop_waits_for_a_late_sensor(self) -> None:
+        import time
+        from scripts.run_online_release import run_trial
+        trial = generate_handover_trial("t", seed=2)
+        state = {"first": True}
+
+        def late_wrench():
+            if state["first"]:
+                state["first"] = False
+                time.sleep(0.3)  # F/T thread starts after several GelSight frames
+            return trial.wrench[0]
+
+        sources = {"tactile": (lambda: trial.tactile[0], 50), "wrench": (late_wrench, 50),
+                   "proprio": (lambda: trial.proprio[0], 50)}
+        rec = run_trial(self.model, sources, None, False, raw_tactile=False, timeout_s=0.8, after_s=0.0)
+        self.assertNotIn("release", rec.events)  # ran to the timeout without crashing
+
+    def test_dry_run_decision_is_not_saved_as_gripper_release(self) -> None:
+        from scripts.run_online_release import run_trial
+        trial = generate_handover_trial("t", seed=0)
+        streams = {k: iter(v) for k, v in (("tactile", trial.tactile), ("wrench", trial.wrench),
+                                          ("proprio", trial.proprio))}
+        last = {}
+
+        def player(k):
+            def read():
+                last[k] = next(streams[k], last.get(k))
+                return last[k]
+            return read
+
+        sources = {k: (player(k), 100) for k in streams}
+        rec = run_trial(self.model, sources, None, False, raw_tactile=False, timeout_s=1.5, after_s=0.1)
+        self.assertIn("policy_release", rec.events)  # the model did decide
+        self.assertNotIn("release", rec.events)  # but the gripper never opened, so no release label cut-off
+
 
 if __name__ == "__main__":
     unittest.main()
