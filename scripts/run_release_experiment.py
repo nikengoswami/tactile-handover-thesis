@@ -1,6 +1,7 @@
 """Compare release methods (learned per modality vs force rules) on trials; print a table, save JSON.
 
 Usage: python scripts/run_release_experiment.py [--trials N] [--trial-dir DIR [--label ft|marker]] [--out results/release_experiment.json]
+       [--save-model results/release_model.npz [--parts tactile,ft]]   (trained on ALL trials, for run_online_release.py)
 Without --trial-dir, synthetic trials from handover_sim are used.
 """
 from __future__ import annotations
@@ -13,7 +14,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from src.tactile_handover.handover_sim import generate_handover_trials
-from src.tactile_handover.release_experiment import label_from_wrench, run_release_experiment
+from src.tactile_handover.release_experiment import ReleaseModel, label_from_wrench, run_release_experiment
 from src.tactile_handover.trial_data import load_trial
 
 
@@ -25,6 +26,8 @@ def main() -> None:
                         help="real data: release label from the Enter marker or from wrist F/T load transfer")
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--out", type=Path, default=Path("results/release_experiment.json"))
+    parser.add_argument("--save-model", type=Path)
+    parser.add_argument("--parts", default="tactile,ft", help="modalities of the saved model")
     args = parser.parse_args()
 
     if args.trial_dir:
@@ -46,6 +49,9 @@ def main() -> None:
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(results, indent=2, default=str))
+    if args.save_model:
+        ReleaseModel.fit(trials, tuple(args.parts.split(","))).save(args.save_model)
+        print(f"saved model ({args.parts}) -> {args.save_model}")
 
 
 if __name__ == "__main__":

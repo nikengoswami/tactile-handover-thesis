@@ -110,23 +110,60 @@ def score_trials(trials: list[TactileTrial], release_frames: list[int | None], t
     }
 
 
+class ReleaseModel:
+    """Logistic regression on causal window features of the chosen modalities. Saved as a plain
+    .npz (no pickle) so the lab PC can load it with numpy only. Frames before the baseline is
+    known get probability 0, which keeps offline scoring identical to the online loop."""
+
+    def __init__(self, parts, window, baseline_frames, threshold, mean, std, coef, intercept):
+        self.parts, self.window, self.baseline_frames = tuple(parts), int(window), int(baseline_frames)
+        self.threshold = float(threshold)
+        self.mean, self.std = np.asarray(mean, float), np.asarray(std, float)
+        self.coef, self.intercept = np.asarray(coef, float), float(intercept)
+
+    @classmethod
+    def fit(cls, train: list[TactileTrial], parts: tuple[str, ...], window: int = 5,
+            threshold: float = 0.6, baseline_frames: int = 5) -> "ReleaseModel":
+        X = np.vstack([window_features(frame_signals(t, parts, baseline_frames), window) for t in train])
+        y = np.concatenate([frame_labels(t) for t in train])
+        mean, std = X.mean(axis=0), X.std(axis=0) + 1e-9
+        lr = ReleasePredictor().fit((X - mean) / std, y).model
+        return cls(parts, window, baseline_frames, threshold, mean, std, lr.coef_[0], lr.intercept_[0])
+
+    def proba_features(self, feats: np.ndarray) -> np.ndarray:
+        z = ((feats - self.mean) / self.std) @ self.coef + self.intercept
+        return 1.0 / (1.0 + np.exp(-z))
+
+    def proba(self, trial: TactileTrial) -> np.ndarray:
+        p = self.proba_features(window_features(frame_signals(trial, self.parts, self.baseline_frames), self.window))
+        p[: self.baseline_frames - 1] = 0.0
+        return p
+
+    def release_frame(self, trial: TactileTrial) -> int | None:
+        policy = ThresholdReleasePolicy(threshold=self.threshold)
+        return first_release(np.array([d.should_release for d in policy.decide_sequence(self.proba(trial))]))
+
+    def save(self, path) -> None:
+        np.savez(path, parts=np.array(self.parts), window=self.window, baseline_frames=self.baseline_frames,
+                 threshold=self.threshold, mean=self.mean, std=self.std, coef=self.coef, intercept=self.intercept)
+
+    @classmethod
+    def load(cls, path) -> "ReleaseModel":
+        with np.load(path, allow_pickle=False) as f:
+            return cls([str(p) for p in f["parts"]], f["window"], f["baseline_frames"], f["threshold"],
+                       f["mean"], f["std"], f["coef"], f["intercept"])
+
+
 def learned_policy(train: list[TactileTrial], parts: tuple[str, ...], window: int = 5,
                    threshold: float = 0.6) -> Callable[[TactileTrial], int | None]:
-    X = np.vstack([window_features(frame_signals(t, parts), window) for t in train])
-    y = np.concatenate([frame_labels(t) for t in train])
-    mean, std = X.mean(axis=0), X.std(axis=0) + 1e-9
-    model = ReleasePredictor().fit((X - mean) / std, y)
+    model = ReleaseModel.fit(train, parts, window, threshold)
 
-    def proba(trial: TactileTrial) -> np.ndarray:
-        feats = (window_features(frame_signals(trial, parts), window) - mean) / std
-        return model.predict_proba(feats)[:, 1]
+    def policy(trial: TactileTrial) -> int | None:
+        return model.release_frame(trial)
 
-    def run(trial: TactileTrial) -> int | None:
-        policy = ThresholdReleasePolicy(threshold=threshold)
-        return first_release(np.array([d.should_release for d in policy.decide_sequence(proba(trial))]))
-
-    run.proba = proba  # per-frame release probability, for plots
-    return run
+    policy.proba = model.proba  # per-frame release probability, for plots
+    policy.model = model
+    return policy
 
 
 def force_rule_fixed(delta_n: float = 2.0) -> Callable[[TactileTrial], int | None]:
