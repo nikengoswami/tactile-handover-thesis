@@ -180,13 +180,41 @@ def force_rule_relative(fraction: float = 0.8) -> Callable[[TactileTrial], int |
     return run
 
 
+def split_trials(trials: list[TactileTrial], test_fraction: float = 0.3, seed: int = 0):
+    idx = np.random.default_rng(seed).permutation(len(trials))
+    n_test = max(1, int(len(trials) * test_fraction))
+    return [trials[i] for i in idx[n_test:]], [trials[i] for i in idx[:n_test]]
+
+
+def sweep_tradeoff(trials: list[TactileTrial], thresholds=(0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 0.95, 0.98),
+                   fractions=(0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.95), test_fraction: float = 0.3,
+                   seed: int = 0) -> dict:
+    """Safety vs speed: each method's knob swept on the same test split. Learned models: decision
+    threshold. F/T rule: fraction of the load that must have left the robot. One score_trials
+    dict per knob value, plus 'knob' and 'light' (same scores on the
+    lightest objects in the test set, the H2 case)."""
+    train, test = split_trials(trials, test_fraction, seed)
+    lightest = min(t.metadata.get("mass_kg", 0.0) for t in test)
+    light = [i for i, t in enumerate(test) if t.metadata.get("mass_kg", 0.0) == lightest]
+
+    def point(knob, releases):
+        return {"knob": knob, **score_trials(test, releases),
+                "light": score_trials([test[i] for i in light], [releases[i] for i in light])}
+
+    curves = {}
+    for name, parts in MODALITIES.items():
+        model = ReleaseModel.fit(train, parts)
+        curves[name] = []
+        for th in thresholds:
+            model.threshold = th
+            curves[name].append(point(th, [model.release_frame(t) for t in test]))
+    curves["ft_rule_relative"] = [point(f, [force_rule_relative(f)(t) for t in test]) for f in fractions]
+    return curves
+
+
 def run_release_experiment(trials: list[TactileTrial], test_fraction: float = 0.3, seed: int = 0) -> dict:
     """Split by trial, train each modality, score all methods overall and per object mass."""
-    rng = np.random.default_rng(seed)
-    idx = rng.permutation(len(trials))
-    n_test = max(1, int(len(trials) * test_fraction))
-    test = [trials[i] for i in idx[:n_test]]
-    train = [trials[i] for i in idx[n_test:]]
+    train, test = split_trials(trials, test_fraction, seed)
 
     methods = {name: learned_policy(train, parts) for name, parts in MODALITIES.items()}
     methods["ft_rule_fixed_2N"] = force_rule_fixed()

@@ -9,6 +9,7 @@ from src.tactile_handover.release_experiment import (
     learned_policy,
     run_release_experiment,
     score_trials,
+    sweep_tradeoff,
     window_features,
 )
 
@@ -58,6 +59,15 @@ class ReleaseExperimentTests(unittest.TestCase):
         release = policy(trial)
         if release is not None:
             self.assertGreaterEqual(probs[release], 0.6)
+
+    def test_tradeoff_sweep_gives_one_point_per_knob_value(self) -> None:
+        curves = sweep_tradeoff(generate_handover_trials(40, seed=4), thresholds=(0.5, 0.9), fractions=(0.6, 0.9))
+        self.assertEqual([c["knob"] for c in curves["tactile+ft"]], [0.5, 0.9])
+        self.assertEqual([c["knob"] for c in curves["ft_rule_relative"]], [0.6, 0.9])
+        self.assertIn("unsafe", curves["ft"][0])
+        # a stricter knob never releases earlier on average, so it is never less safe here
+        rule = curves["ft_rule_relative"]
+        self.assertLessEqual(rule[1]["unsafe"], rule[0]["unsafe"])
 
 
 if __name__ == "__main__":
