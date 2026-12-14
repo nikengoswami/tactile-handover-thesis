@@ -17,16 +17,6 @@ from src.tactile_handover.recorder import Recorder
 from src.tactile_handover.trial_data import save_trial
 
 
-def fake_sources():
-    import itertools
-
-    from src.tactile_handover.handover_sim import generate_handover_trial
-    sim = generate_handover_trial("fake", length=100000 // 40)
-    frames, wrench, prop = (itertools.cycle(a) for a in (sim.tactile, sim.wrench, sim.proprio))
-    return dict(tactile=(lambda: next(frames), 25), wrench=(lambda: next(wrench), 100),
-                proprio=(lambda: next(prop), 50)), None
-
-
 def real_sources(args):
     from src.tactile_handover.hardware import GelSightMini, RobotiqFT300, XArmProprio
     arm, ft = XArmProprio(args.xarm_ip), RobotiqFT300(args.ft_port)
@@ -46,12 +36,17 @@ def main() -> None:
     p.add_argument("--fake", action="store_true")
     args = p.parse_args()
 
-    sources, arm = fake_sources() if args.fake else real_sources(args)
+    if args.fake:
+        from scripts.run_online_release import fake_sources  # one simulated trial played at 25 Hz
+    else:
+        sources, arm = real_sources(args)
     args.out.mkdir(parents=True, exist_ok=True)
     n = len(list(args.out.glob(f"{args.participant}-{args.object}-t*.npz")))
     while True:
         if input(f"[trial {n:03d}] Enter=start, q=quit: ").strip() == "q":
             break
+        if args.fake:  # fresh simulated handover each trial
+            sources, arm = fake_sources(human_takes=True, seed=n)
         rec = Recorder(**sources)
         rec.start()
         input("  recording... Enter=RELEASE ")
