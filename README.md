@@ -6,7 +6,7 @@ The central research question is:
 
 > Can temporal tactile information indicate when a human is ready to receive an object and when robot release is safe?
 
-The thesis will use the available **GelSight and Evetac tactile sensors together**, starting from the existing laboratory hardware setup. Software development and simulation can continue in parallel, but the first experimental priority is to operate the sensors, reproduce the existing data pipeline, and collect a small reliable real dataset.
+The thesis extends arXiv 2502.17834 (force-aware grip release, without a proper robotic gripper) to a real parallel gripper: a UFactory xArm 850 with a Robotiq FT 300-S wrist force/torque sensor and a Robotiq 2F-140 gripper, with one finger carrying a **GelSight Mini** on a 3D-printed adapter (the other finger stays stock). Release is learned from GelSight Mini tactile data, wrist force/torque and robot proprioception. Software development and simulation can continue in parallel, but the first experimental priority is to operate the sensors, reproduce the existing data pipeline, and collect a small reliable real dataset.
 
 ## Research direction
 
@@ -33,7 +33,7 @@ The repository currently provides a hardware-neutral, software-complete prototyp
 - ROS2 message and integration contracts
 - automated regression tests
 
-Real GelSight/Evetac data and the laboratory robot integration are the next experimental stage.
+Real GelSight Mini, wrist F/T and robot-state data and the laboratory robot integration are the next experimental stage.
 
 ## Repository layout
 
@@ -79,10 +79,10 @@ python scripts/replay_safety_check.py --input path/to/trial.npz
 
 The first HiWi and thesis tasks are deliberately small and hardware-focused:
 
-1. Inventory the available robot, gripper, GelSight, Evetac, cameras, computers, and cables.
-2. Run the existing sensor software and verify that both sensors produce usable streams.
+1. Inventory the available robot, gripper, GelSight Mini, Robotiq F/T sensor, computers, and cables.
+2. Run the existing sensor software and verify that the GelSight Mini and the F/T sensor produce usable streams.
 3. Calibrate the sensors and document the calibration procedure.
-4. Reproduce the available MiTaS-related data-collection setup where applicable.
+4. Reproduce the MiTaS GelSight Mini setup (background reference) where applicable.
 5. Record simple robot-object contact and grasp trials before attempting human handovers.
 6. Synchronize tactile data, robot state, timestamps, and video if available.
 7. Store metadata for every trial, including sensor, object, trial condition, and failure notes.
@@ -94,7 +94,7 @@ Human-subject experiments must follow the laboratory's safety and ethics require
 
 - Compare tactile-only, robot-state-only, and combined predictors.
 - Compare rule-based release thresholds with learned release policies.
-- Evaluate GelSight and Evetac individually and together.
+- Evaluate GelSight Mini, wrist F/T and proprioception individually and together.
 - Compare classical temporal features with sequence models.
 - Test variation in object, contact position, motion speed, and handover timing.
 - Measure false releases, delayed releases, missed handovers, and successful handovers.
