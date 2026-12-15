@@ -32,6 +32,11 @@ The repository currently provides a hardware-neutral, software-complete prototyp
 - offline replay of recorded trials
 - ROS2 message and integration contracts
 - automated regression tests
+- multimodal synthetic handover trials (tactile + wrist F/T + proprioception) with F/T-derived release labels
+- trial-level release experiment (learned models per modality vs force rules) and a safety-vs-speed tradeoff sweep
+- live trial recorder and an online release loop that decides per GelSight frame (dry run by default)
+
+In simulation, a tuned F/T load-fraction rule matches or beats every learned model, but the simulation is circular (label and tactile signal both come from load share), so H1/H2 need real trials.
 
 Real GelSight Mini, wrist F/T and robot-state data and the laboratory robot integration are the next experimental stage.
 
@@ -67,6 +72,16 @@ python -m unittest discover -s tests -p "test_*.py"
 python scripts/run_software_validation.py
 python scripts/run_robustness.py
 python scripts/run_challenging_experiment.py
+```
+
+Release workflow (`record_handover` and `run_online_release` take `--fake` to run without hardware; without `--trial-dir` the experiment and tradeoff use synthetic trials):
+
+```powershell
+python scripts/record_handover.py --participant p01 --object cup --mass 0.3   # writes data/real/
+python scripts/run_release_experiment.py --trial-dir data/real --save-model results/release_model.npz
+python scripts/plot_tradeoff.py --trial-dir data/real
+python scripts/run_online_release.py --model results/release_model.npz          # add --execute to open the gripper
+python scripts/plot_handover_trial.py
 ```
 
 Replay a recorded trial through the safety gate:
