@@ -5,3 +5,4 @@ matplotlib>=3.8.0
 PyYAML>=6.0
 tqdm>=4.9.0
 reportlab>=4.0.0
+opencv-python>=4.8.0
