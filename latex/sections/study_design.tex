@@ -1,54 +1,57 @@
-\section{Implications for the study design}
+\section{What this means for the study}
 \label{sec:design}
 
-Each point below follows from the related work and is meant as a starting point for discussion.
+These are my current ideas for the study based on the papers above. None of it is fixed yet.
 
 \paragraph{Setup.}
-xArm 850 with a Robotiq FT 300-S at the wrist and a Robotiq 2F-140 gripper; one finger carries
-a GelSight Mini on a 3D-printed adapter, the other is stock. The gripper only takes position,
-speed and force set-points, so release is a commanded opening, not a force-controlled one
-(which limits H4). Compliance comes from an admittance loop on the arm using the Robotiq F/T
-sensor.
+We have the xArm 850 with a Robotiq FT 300-S at the wrist and a Robotiq 2F-140 gripper. One finger
+has the GelSight Mini on the 3D-printed adapter and the other finger is stock. The gripper only
+accepts position, speed and force set-points, so releasing just means commanding it to open. We
+can't control the force while it opens, which limits H4. For compliance we would run an admittance
+loop on the arm with the Robotiq F/T sensor.
 
 \paragraph{Conditions.}
+I think we need three kinds of trials:
 \begin{itemize}
-  \item \textbf{Object mass}, including clearly light objects, since this is where wrist-force
-        rules fail~\cite{khanna2025light} (H2). \todo{pick object set and masses.}
-  \item \textbf{Genuine handovers} where the human takes the object at their own pace.
-  \item \textbf{Hold interactions} where the robot must \emph{not} release: taps, pushes,
-        wrong-direction pulls, short tugs that stop~\cite{gomez2019reliable,marra2026temporal}.
-        Without these, a false-release rate cannot be measured honestly.
+  \item Objects with different weights, including some really light ones, because that is where
+        force rules fail~\cite{khanna2025light} (H2). \todo{choose objects and weights.}
+  \item Normal handovers, where the person takes the object at their own speed.
+  \item Trials where the robot should keep holding, e.g.\ tapping, pushing, pulling in the wrong
+        direction, or a short tug that stops~\cite{gomez2019reliable,marra2026temporal}. Without
+        these we can't really measure false releases.
 \end{itemize}
 
 \paragraph{Labels.}
-A release label has to mean ``the human now supports the object'', not ``contact happened''.
-One option is a label from the wrist F/T load fraction (the share of object weight no longer
-carried by the robot), plus manual annotation of the hold cases. If the label comes from F/T,
-an F/T-only model is favoured by construction; our simulation already showed this circularity
-(a tuned F/T rule matched every learned model in sim). \todo{decide the label source, e.g.\
-F/T-derived vs.\ annotated from video vs.\ the human's own signal.}
+The label should mark the moment the person is actually holding the object, not just the first
+touch. One option is to use the wrist F/T to compute how much of the weight the robot no longer
+carries, and annotate the hold trials by hand. The problem is that if the label comes from F/T,
+an F/T-only model has an advantage from the start. We already saw this in simulation, where a tuned
+F/T threshold was as good as every learned model. \todo{decide where the label comes from: F/T,
+video annotation, or a signal from the person.}
 
-\paragraph{Baselines and ablations.}
-(i) tuned wrist-F/T threshold rule (the fixed-threshold practice of~\cite{rayamane2023,khanna2025light});
-(ii) F/T + proprioception, learned; (iii) GelSight only; (iv) GelSight + F/T + proprioception.
-All on the same trials, labels and splits, so that a difference comes from the modality and not
-the data.
+\paragraph{Baselines.}
+I would compare (i) a tuned wrist-F/T threshold, like the fixed thresholds
+in~\cite{rayamane2023,khanna2025light}, (ii) a learned model on F/T and proprioception, (iii)
+GelSight only, and (iv) GelSight with F/T and proprioception. All four would use the same trials,
+labels and splits, so any difference really comes from the sensors.
 
 \paragraph{Metrics.}
-False (premature) release rate, release delay after the human has the object, handover success,
-and safety-vs-speed curves obtained by sweeping each method's threshold, rather than one
-operating point per method. Accuracy alone is not informative for this task.
+The main ones are how often the robot releases too early, how long it takes to release after the
+person has the object, and whether the handover succeeds. I would also sweep each method's
+threshold and plot safety against speed, so we compare whole curves and not one setting per method.
+Accuracy alone doesn't say much here.
 
 \paragraph{Splits and recording.}
-Split by whole trial, and by participant if claiming generalisation to new people. Record all
-streams with timestamps at their native rates (GelSight Mini rate \todo{measure on our unit}) and align
-them offline; record object, condition and outcome per trial.
+Data should be split by whole trials, and by participant if we want to claim it works for new
+people. Every stream gets timestamps at its own rate (I still need to measure the real GelSight Mini
+frame rate \todo{}), and we align them afterwards. For each trial we also save the object, the
+condition and the outcome.
 
-\paragraph{Open questions for the advisors.}
+\paragraph{Questions for Rickmer and Vignesh.}
 \begin{enumerate}
-  \item Which label definition do we trust as ground truth?
-  \item Which hold interactions are realistic enough to include?
-  \item How many participants and objects are needed for H1/H2 to be testable before the IROS
-        decision (mid-February 2027)?
-  \item Is a pilot with lab members first (sensor checks, no study) the right first step?
+  \item Which label would you trust as ground truth?
+  \item Which hold cases are realistic enough to include?
+  \item How many participants and objects do we need to test H1 and H2 before the IROS decision
+        in mid-February 2027?
+  \item Should we start with a pilot with lab members, just to check the sensors?
 \end{enumerate}
