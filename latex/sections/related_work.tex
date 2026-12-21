@@ -1,12 +1,9 @@
 \section{Related work}
 \label{sec:related}
 
-The thesis is about one decision: when can the gripper open while a person is taking an object
-from it? If it opens too early the object drops, and if it opens too late the person has to pull
-against the robot. I sorted the papers I have read so far into three groups. The first is about
-release timing in general, the second about which force or tactile signals people have used to
-decide on release, and the third about tactile sensing and sensor fusion, which is closer to our
-setup.
+Main question: when can the gripper open while a person is taking the object? Too early and it
+drops, too late and the person has to pull against the robot. Papers so far, roughly grouped
+(still incomplete).
 
 \subsection{Release timing in robot-to-human handover}
 
@@ -31,11 +28,8 @@ know what kind of force it is.
 Marra et al.~\cite{marra2026temporal} do a handover with a bimanual humanoid. They use vision,
 proprioception, tactile fingertips (Xela magnetic sensors) and compliant control. Instead of
 looking at the contact at a single moment, they feed the model a short history of fingertip forces.
-I found their test cases the most useful part for us. Besides normal handovers they also test
-situations where the robot should keep holding, like taps, pulls in the wrong direction and short
-tugs. Removing the tactile history or the compliance made their results worse. For our study this
-means the model should get a short window of data and not one frame, and we also need trials where
-the robot is supposed to keep holding.
+They also test cases where the robot should keep holding (taps, wrong-direction pulls, short
+tugs), which we probably need too. Without tactile history or compliance their results got worse.
 
 Li et al.~\cite{li2026probing} make small probing motions with the arm and use a wrist F/T sensor
 to check whether the person is holding the object firmly. Rayamane et al.~\cite{rayamane2023} is
@@ -54,14 +48,11 @@ sensor shows how much of the weight the robot is still carrying.
 
 MiTaS~\cite{krohn2026mitas} uses a wrist camera, a GelSight Mini and an
 Evetac~\cite{funk2024evetac} on a Franka gripper. Each sensor gets its own encoder, the features
-are fused with attention, and a flow-matching policy is trained on five contact-rich tasks. Their
-attention plots show that the most useful sensor changes during a task. Their ablations also show
-that adding a sensor did not help on every task. For us MiTaS is mainly the example for mounting
-and recording the GelSight Mini. We do not have an Evetac, so I only read that part as background.
-The Evetac paper was still useful, because it first checks what the sensor actually measures and at
-what rate before using it for learning. We should do the same with our sensors.
+are fused with attention, and a flow-matching policy is trained on five contact-rich tasks. Which
+sensor matters most changes during the task, and more sensors didn't help on every task. For us
+it's mainly the reference for mounting/recording the GelSight Mini (no Evetac in our setup).
 
-\subsection{Summary and gap}
+\subsection{Gap (first attempt)}
 
 \begin{table}[h]
 \centering
@@ -85,11 +76,10 @@ arXiv 2502.17834 \cite{base2025forcerelease} & no real gripper & force & learned
 \label{tab:related}
 \end{table}
 
-As far as I can tell, nobody has learned the release decision on a parallel gripper using a
-vision-based tactile sensor together with wrist F/T and proprioception. Our two main hypotheses
-come from this. \textbf{H1}: adding GelSight lowers false releases without making the release
-slower. \textbf{H2}: it still works for light objects, where wrist-force rules fail. H3 (what
-users prefer) and H4 (how fast the gripper opens) come after that.
+So far I haven't found anyone learning release on a parallel gripper with a vision-based tactile
+sensor + wrist F/T + proprio. Hypotheses: \textbf{H1} GelSight lowers false releases without
+slower release, \textbf{H2} still works for light objects. Later maybe H3 (user preference), H4
+(opening speed).
 
 \todo{still to read (from Vignesh's plan): Chan 2012/2013, Medina 2016, Controzzi 2018, Costanzo
 2021, Penzotti 2025, Khanna 2022.}

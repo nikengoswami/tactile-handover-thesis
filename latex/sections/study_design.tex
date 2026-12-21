@@ -1,57 +1,35 @@
-\section{What this means for the study}
+\section{Study ideas (rough)}
 \label{sec:design}
 
-These are my current ideas for the study based on the papers above. None of it is fixed yet.
+Just notes for now, nothing decided.
 
 \paragraph{Setup.}
-We have the xArm 850 with a Robotiq FT 300-S at the wrist and a Robotiq 2F-140 gripper. One finger
-has the GelSight Mini on the 3D-printed adapter and the other finger is stock. The gripper only
-accepts position, speed and force set-points, so releasing just means commanding it to open. We
-can't control the force while it opens, which limits H4. For compliance we would run an admittance
-loop on the arm with the Robotiq F/T sensor.
+xArm 850, Robotiq FT 300-S at the wrist, Robotiq 2F-140. GelSight Mini on one finger (printed
+adapter), other finger stock. Gripper only takes position/speed/force set-points, so release =
+open command, no force control while opening (problem for H4). Compliance via admittance loop
+on the arm with the Robotiq F/T.
 
 \paragraph{Conditions.}
-I think we need three kinds of trials:
 \begin{itemize}
-  \item Objects with different weights, including some really light ones, because that is where
-        force rules fail~\cite{khanna2025light} (H2). \todo{choose objects and weights.}
-  \item Normal handovers, where the person takes the object at their own speed.
-  \item Trials where the robot should keep holding, e.g.\ tapping, pushing, pulling in the wrong
-        direction, or a short tug that stops~\cite{gomez2019reliable,marra2026temporal}. Without
-        these we can't really measure false releases.
+  \item different object weights, incl.\ very light ones (H2, \cite{khanna2025light})
+        \todo{objects?}
+  \item normal handovers, person takes it at their own speed
+  \item ``keep holding'' trials: tap, push, wrong-direction pull, short tug
+        \cite{gomez2019reliable,marra2026temporal}, otherwise false releases can't be measured
 \end{itemize}
 
 \paragraph{Labels.}
-The label should mark the moment the person is actually holding the object, not just the first
-touch. One option is to use the wrist F/T to compute how much of the weight the robot no longer
-carries, and annotate the hold trials by hand. The problem is that if the label comes from F/T,
-an F/T-only model has an advantage from the start. We already saw this in simulation, where a tuned
-F/T threshold was as good as every learned model. \todo{decide where the label comes from: F/T,
-video annotation, or a signal from the person.}
+Label = person is actually holding it, not first touch. Maybe from F/T (share of weight the robot
+no longer carries) + hand-labelled hold trials. But then F/T-only has an advantage by design, same
+thing we saw in sim (tuned F/T threshold as good as all learned models). \todo{label source?}
 
 \paragraph{Baselines.}
-I would compare (i) a tuned wrist-F/T threshold, like the fixed thresholds
-in~\cite{rayamane2023,khanna2025light}, (ii) a learned model on F/T and proprioception, (iii)
-GelSight only, and (iv) GelSight with F/T and proprioception. All four would use the same trials,
-labels and splits, so any difference really comes from the sensors.
+F/T threshold \cite{rayamane2023,khanna2025light}, F/T + proprio (learned), GelSight only,
+GelSight + F/T + proprio. Same trials/labels/splits for all.
 
 \paragraph{Metrics.}
-The main ones are how often the robot releases too early, how long it takes to release after the
-person has the object, and whether the handover succeeds. I would also sweep each method's
-threshold and plot safety against speed, so we compare whole curves and not one setting per method.
-Accuracy alone doesn't say much here.
+early releases, release delay, success. Sweep thresholds $\rightarrow$ safety vs.\ speed curves.
 
-\paragraph{Splits and recording.}
-Data should be split by whole trials, and by participant if we want to claim it works for new
-people. Every stream gets timestamps at its own rate (I still need to measure the real GelSight Mini
-frame rate \todo{}), and we align them afterwards. For each trial we also save the object, the
-condition and the outcome.
-
-\paragraph{Questions for Rickmer and Vignesh.}
-\begin{enumerate}
-  \item Which label would you trust as ground truth?
-  \item Which hold cases are realistic enough to include?
-  \item How many participants and objects do we need to test H1 and H2 before the IROS decision
-        in mid-February 2027?
-  \item Should we start with a pilot with lab members, just to check the sensors?
-\end{enumerate}
+\paragraph{Data.}
+Split by trial (and participant). Timestamp every stream, align offline \todo{GelSight fps on our
+unit}. Save object, condition, outcome per trial.
