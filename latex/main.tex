@@ -1,0 +1,32 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage[hidelinks]{hyperref}
+
+% Visible marker for anything not yet checked against the source.
+\newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
+
+\title{Tactile-Aware Grip Release for Robot-to-Human Handovers\\[0.3em]
+\large Working draft: related work and study-design implications}
+\author{Niken Goswami}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\noindent\textit{Shared working draft. Red items are open: either the reference is not yet
+verified against the paper, or a decision is still needed.}
+
+\input{sections/related_work}
+\input{sections/study_design}
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+\end{document}

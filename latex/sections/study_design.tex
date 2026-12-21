@@ -1,0 +1,54 @@
+\section{Implications for the study design}
+\label{sec:design}
+
+Each point below follows from the related work and is meant as a starting point for discussion.
+
+\paragraph{Setup.}
+xArm 850 with a Robotiq FT 300-S at the wrist and a Robotiq 2F-140 gripper; one finger carries
+a GelSight Mini on a 3D-printed adapter, the other is stock. The gripper only takes position,
+speed and force set-points, so release is a commanded opening, not a force-controlled one
+(which limits H4). Compliance comes from an admittance loop on the arm using the Robotiq F/T
+sensor.
+
+\paragraph{Conditions.}
+\begin{itemize}
+  \item \textbf{Object mass}, including clearly light objects, since this is where wrist-force
+        rules fail~\cite{khanna2025light} (H2). \todo{pick object set and masses.}
+  \item \textbf{Genuine handovers} where the human takes the object at their own pace.
+  \item \textbf{Hold interactions} where the robot must \emph{not} release: taps, pushes,
+        wrong-direction pulls, short tugs that stop~\cite{gomez2019reliable,marra2026temporal}.
+        Without these, a false-release rate cannot be measured honestly.
+\end{itemize}
+
+\paragraph{Labels.}
+A release label has to mean ``the human now supports the object'', not ``contact happened''.
+One option is a label from the wrist F/T load fraction (the share of object weight no longer
+carried by the robot), plus manual annotation of the hold cases. If the label comes from F/T,
+an F/T-only model is favoured by construction; our simulation already showed this circularity
+(a tuned F/T rule matched every learned model in sim). \todo{decide the label source, e.g.\
+F/T-derived vs.\ annotated from video vs.\ the human's own signal.}
+
+\paragraph{Baselines and ablations.}
+(i) tuned wrist-F/T threshold rule (the fixed-threshold practice of~\cite{rayamane2023,khanna2025light});
+(ii) F/T + proprioception, learned; (iii) GelSight only; (iv) GelSight + F/T + proprioception.
+All on the same trials, labels and splits, so that a difference comes from the modality and not
+the data.
+
+\paragraph{Metrics.}
+False (premature) release rate, release delay after the human has the object, handover success,
+and safety-vs-speed curves obtained by sweeping each method's threshold, rather than one
+operating point per method. Accuracy alone is not informative for this task.
+
+\paragraph{Splits and recording.}
+Split by whole trial, and by participant if claiming generalisation to new people. Record all
+streams with timestamps at their native rates (GelSight Mini rate \todo{measure on our unit}) and align
+them offline; record object, condition and outcome per trial.
+
+\paragraph{Open questions for the advisors.}
+\begin{enumerate}
+  \item Which label definition do we trust as ground truth?
+  \item Which hold interactions are realistic enough to include?
+  \item How many participants and objects are needed for H1/H2 to be testable before the IROS
+        decision (mid-February 2027)?
+  \item Is a pilot with lab members first (sensor checks, no study) the right first step?
+\end{enumerate}

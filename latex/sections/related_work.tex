@@ -1,0 +1,98 @@
+\section{Related work}
+\label{sec:related}
+
+The question this thesis asks is narrow: \emph{when may a parallel gripper let go of an
+object that a human is taking?} Releasing too early drops the object; releasing too late makes
+the human tug against the robot. The work below is grouped by what it contributes to that
+decision: the timing problem itself, the force and tactile evidence used to decide, and the
+sensing and fusion methods we build on.
+
+\subsection{Release timing in robot-to-human handover}
+
+Release is part of a moving, shared interaction, not a single event. Qin et
+al.~\cite{qin2024release} let the recipient pull the object to a convenient pose while the robot
+keeps supporting it, and use changes in robot motion and energy to explore when to release,
+without extra sensors or a learned model.\footnote{Summarised from the abstract only.}
+Our direct starting point, arXiv~2502.17834~\cite{base2025forcerelease}, learns force-aware grip
+release behaviours but does not use a real robotic gripper. Khanna et al.\ released a human--human
+handover dataset~\cite{khanna2023dataset} that could serve as a reference for how humans
+share load during the transfer. \todo{check what the dataset records (forces? kinematics?) and
+whether it can inform our labels.}
+
+\subsection{Force and tactile evidence for the release decision}
+
+\paragraph{A force on the object is not yet a handover.}
+G\'omez Eguiluz et al.~\cite{gomez2019reliable} use BioTac sensors on a Shadow hand with an
+effort controller that keeps the grasp stable under perturbations. When a perturbation is
+detected, the system classifies the direction of the pull and releases only if the human pulls
+in the right direction. This is the clearest early argument that release needs context
+(direction, persistence), not a single contact or force threshold.
+
+\paragraph{Temporal tactile evidence.}
+Marra et al.~\cite{marra2026temporal} hand a package from a bimanual humanoid to a person, combining
+vision, proprioception, fingertip tactile sensing (Xela magnetic taxels) and compliant control.
+They encode a causal history of fingertip forces rather than one instant of contact. Their
+evaluation includes \emph{hold} interactions where the robot must not release: taps,
+wrong-direction forces and transient pulls. Ablations without tactile history or without
+compliance perform worse on their platform. Two lessons transfer to us: the decision should
+see a short history, and the test set must contain interactions that look like a handover but
+are not.
+
+\paragraph{Wrist force/torque and fixed thresholds.}
+Li et al.~\cite{li2026probing} use small probing motions together with a wrist F/T sensor to
+detect a firm human grasp. Rayamane et al.~\cite{rayamane2023} is the closest hardware match:
+a Robotiq gripper with a vision-based tactile sensor, but releasing at a fixed threshold.
+Khanna~\cite{khanna2025light} reports that wrist-force release rules fail for light objects, where
+the load the human takes over is small compared to sensor noise. This is the motivation for
+H2. \todo{read Li, Rayamane and Khanna 2025 in full; the descriptions here come from Vignesh's
+plan.}
+
+\subsection{Visuotactile sensing and multimodal fusion}
+
+GelSight Mini images the deformation of a soft gel, giving contact area, local geometry and
+shear-related deformation at the finger. A wrist F/T sensor instead measures the net load on
+the whole object. They are complementary rather than redundant: the gel sees how the contact
+changes at one finger, while the F/T sensor sees how much load has left the robot.
+
+MiTaS~\cite{krohn2026mitas} combines an RGB wrist camera, GelSight Mini and
+Evetac~\cite{funk2024evetac} on a Franka two-finger gripper, encodes each stream separately,
+fuses them with transformer attention, and trains a flow-matching imitation policy on five
+contact-rich tasks. Its attention analysis shows that the useful modality changes over the
+task, and its ablations show that adding a sensor does not help every task. For this thesis
+MiTaS is the GelSight Mini mounting and recording precedent; the Evetac part is background only,
+as our setup has no event-based sensor. Evetac itself is a useful reminder that tactile
+signals must first be validated as signals (what they measure, at what rate) before being
+used as labels or features.
+
+\subsection{Summary and gap}
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabularx}{\linewidth}{@{}lXXXc@{}}
+\toprule
+Work & Robot / hand & Sensing & Release decision & Hold cases \\
+\midrule
+G\'omez Eguiluz 2019 \cite{gomez2019reliable} & Shadow hand & BioTac tactile & pull-direction classifier & yes \\
+Qin 2024 \cite{qin2024release} & \todo{} & robot motion / energy & timing analysis & ? \\
+Rayamane 2023 \cite{rayamane2023} & Robotiq gripper & vision-based tactile & fixed threshold & ? \\
+Khanna 2025 \cite{khanna2025light} & ? & wrist F/T & rule (fails for light objects) & ? \\
+Li 2026 \cite{li2026probing} & ? & wrist F/T + probing & firm-grasp detector & ? \\
+Marra 2026 \cite{marra2026temporal} & bimanual humanoid & vision, proprio., fingertip taxels & learned, temporal & yes \\
+arXiv 2502.17834 \cite{base2025forcerelease} & no real gripper & force & learned & ? \\
+\midrule
+\textbf{This thesis} & xArm 850 + Robotiq 2F-140 & GelSight Mini, wrist F/T, proprio. & learned, temporal & planned \\
+\bottomrule
+\end{tabularx}
+\caption{Closest prior work. ``?'' = not yet checked in the paper.}
+\label{tab:related}
+\end{table}
+
+None of these works learns the release decision on a parallel-jaw gripper from a vision-based
+tactile sensor together with wrist F/T and proprioception. This leads to the two core
+hypotheses: \textbf{H1}, adding GelSight reduces false releases without making release slower;
+\textbf{H2}, it still works for light objects, where wrist-force rules fail. H3 (user
+preference) and H4 (gripper opening speed) are secondary.
+
+\todo{not yet read, listed in Vignesh's plan as relevant: Chan 2012/2013, Medina 2016,
+Controzzi 2018, Costanzo 2021, Penzotti 2025, Khanna 2022.}
