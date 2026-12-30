@@ -24,11 +24,15 @@ no longer carries) + hand-labelled hold trials. But then F/T-only has an advanta
 thing we saw in sim (tuned F/T threshold as good as all learned models). \todo{label source?}
 
 \paragraph{Baselines.}
-F/T threshold \cite{rayamane2023,khanna2025light}, F/T + proprio (learned), GelSight only,
+F/T threshold (load drop / pull force, as in \cite{khanna2025light,li2026probing}), tactile threshold \cite{rayamane2023}, F/T + proprio (learned), GelSight only,
 GelSight + F/T + proprio. Same trials/labels/splits for all.
 
 \paragraph{Metrics.}
-early releases, release delay, success. Sweep thresholds $\rightarrow$ safety vs.\ speed curves.
+Following Sec.~\ref{sec:related} (Table~\ref{tab:metrics}), mostly Marra's set
+\cite{marra2026temporal}: false-release rate on hold trials, success and median release delay on
+release trials, success within a time limit $T_r$, peak pull force before release; all per weight
+class (H2). Sweep thresholds $\rightarrow$ safety vs.\ speed curves. Users (H3): Likert +
+preference.
 
 \paragraph{Data.}
 Split by trial (and participant). Timestamp every stream, align offline \todo{GelSight fps on our

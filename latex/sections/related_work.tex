@@ -1,85 +1,188 @@
 \section{Related work}
 \label{sec:related}
 
+\newcommand{\chk}{\textsuperscript{$\dagger$}}
+
 Main question: when can the gripper open while a person is taking the object? Too early and it
-drops, too late and the person has to pull against the robot. Papers so far, roughly grouped
-(still incomplete).
+drops, too late and the person has to pull against the robot. For each paper below I note
+\emph{how} they solve this (hardware, signal, decision rule or model, labels, data) and \emph{how
+they measure} whether it worked (metrics, numbers, participants). Tables~\ref{tab:approach} and
+\ref{tab:metrics} summarise it. Numbers marked \chk{} I only have from a quick read of the HTML
+version and still need to double-check in the PDF.
 
-\subsection{Release timing in robot-to-human handover}
+\subsection{Force-based release (wrist F/T or robot effort)}
 
-Qin et al.~\cite{qin2024release} let the person pull the object to wherever is convenient for
-them while the robot keeps holding it. They then look at changes in the robot's motion and energy
-to find a good moment to release. They do this without extra sensors and without learning. (I have
-only read the abstract so far.)
+\paragraph{Khanna et al.\ 2023, human--human dataset~\cite{khanna2023dataset}.}
+\emph{Approach.} 26 people (13 pairs) hand over a 3D-printed baton with three 6-axis F/T sensors
+(one for the interaction wrench, two for each person's grip force), plus motion capture at
+120\,Hz. Three settings: normal 0.8\,kg, heavier 1.8\,kg, giver with eyes closed; 8672 handovers
+in total. From this they build a robot-to-human release strategy for a Baxter: an LSTM on a
+100-step (833\,ms) window of the wrist wrench, labelled ``release'' in the last 250\,ms before the
+two grip forces cross.
+\emph{Metrics.} Human data: transfer time, grip-release time, pull force, load-share timing,
+transfer height, compared across settings with ANOVA/t-tests (e.g.\ weight changes transfer time,
+$p<0.0001$; mean transfer time $\approx$500\,ms). Robot: 20 participants, compared to load-share
+and pull-force release rules; the LSTM detected the handover faster with the training object and
+was ranked most natural by 95\% of participants. No timing numbers in the text (details in their
+Humanoids 2022 paper, still to read).
 
-Our starting point is arXiv~2502.17834~\cite{base2025forcerelease}, which learns force-aware
-grip release, but the setup has no real robotic gripper. Khanna et al.~\cite{khanna2023dataset}
-recorded a dataset of human--human handovers. It might help us see how people share the load
-during a handover. \todo{check what the dataset contains and whether it helps with our labels.}
+\paragraph{Khanna et al.\ 2025, object weight~\cite{khanna2025light}.}
+This is the paper Vignesh's plan calls the starting point (arXiv~2502.17834).
+\emph{Approach.} More human handovers: baton at 1.0--2.0\,kg (3235 new handovers) and a YCB set
+from 8\,g to 2.06\,kg. Then on Baxter: (i) arm motion adapted to weight (light objects $\to$
+faster), (ii) ``GR~2.0'', a VAE-LSTM classifier on the wrist wrench window ($F_y$, $F_z$, object
+weight), pre-trained on 0.8/1.8\,kg and fine-tuned on the new weights. Below 0.8\,kg they fall
+back to a pull-force rule ($F_y<4$\,N)\chk.
+\emph{Metrics.} Human data: transfer and release time vs.\ weight (ANOVA), correlations of arm
+velocity/acceleration with weight (e.g.\ $r=-0.60$ for mean acceleration). Motion study: 20
+participants, 3 identical-looking boxes (0.09/0.9/1.18\,kg), 7-point Likert (naturalness, safety,
+anticipation, helpfulness, \dots), paired t-tests; adapted motion helped anticipate weight
+($p<0.001$) but not naturalness or safety. Release study\chk: GR~2.0 vs.\ load-share vs.\
+pull-force, measured by which strategy releases fastest (GR~2.0 fastest in 62\% / 71\% of
+handovers for 0.9 / 1.18\,kg) and Likert ratings (ease of taking, naturalness, drop likelihood,
+safety; ANOVA). For the 0.09\,kg object there was no significant difference, and load-share
+forces stayed below the sensor noise, causing early releases\chk. \textbf{This is the basis for
+H2}: for light objects the wrist-force change is too small.
 
-\subsection{Force and tactile signals for release}
+\paragraph{Li et al.\ 2026, active probing~\cite{li2026probing}.}
+\emph{Approach.} Franka FR3 with Franka Hand on an ATI wrist F/T sensor, force only (no tactile).
+Problem they point out: a light touch and a firm grasp can give almost the same force reading. So
+the robot makes small vertical probing motions ($\pm$2\,cm, chosen to maximise information gain)
+and fits an online Bayesian linear model from gripper velocity to the human's vertical force.
+Release when the model says, with 99\% confidence, that the person could both carry the object's
+weight and push back against the robot. No learning from data. Ground truth: three blinded
+experts judge from video whether the grasp was firm (Fleiss' $\kappa=0.80$).
+\emph{Metrics.} 12 blindfolded participants, 30 rigid YCB-type objects (10 per person). Success
+rate = firm grasp at the moment of release: 97.5\% vs.\ 67.5\% (force-change threshold, 1\,N)
+and 65.0\% (load-drop threshold)\chk. Workload and usability questionnaires (RTLX, SUS): here the
+simple force threshold actually scored slightly better (SUS 67.9 vs.\ 63.5)\chk. No release-time
+numbers. Main limitation they state: rigid objects and vertical axis only.
 
-G\'omez Eguiluz et al.~\cite{gomez2019reliable} put BioTac sensors on a Shadow hand and use an
-effort controller, so the grasp stays stable if someone bumps the object. When the robot senses a
-perturbation, it checks which direction the pull comes from and only lets go if the person pulls
-in the right direction. So a force on the object is not enough on its own; the robot also has to
-know what kind of force it is.
+\paragraph{Qin et al.\ 2024, manually guided handover~\cite{qin2024release}.}
+\emph{Approach.} Domestic service robot; the receiver can pull the object freely to wherever is
+convenient (manually guided motion), and the release timing comes from the interaction during
+that guided motion. User study approved by the Southeast University ethics committee.
+\emph{Metrics.} \todo{paywalled (Springer), only the abstract is reachable. Need the PDF via TU
+library for sensors, participants and metrics.}
 
-Marra et al.~\cite{marra2026temporal} do a handover with a bimanual humanoid. They use vision,
-proprioception, tactile fingertips (Xela magnetic sensors) and compliant control. Instead of
-looking at the contact at a single moment, they feed the model a short history of fingertip forces.
-They also test cases where the robot should keep holding (taps, wrong-direction pulls, short
-tugs), which we probably need too. Without tactile history or compliance their results got worse.
+\subsection{Tactile-based release}
 
-Li et al.~\cite{li2026probing} make small probing motions with the arm and use a wrist F/T sensor
-to check whether the person is holding the object firmly. Rayamane et al.~\cite{rayamane2023} is
-the closest to our hardware. They use a Robotiq gripper with a vision-based tactile sensor, but
-release happens at a fixed threshold. Khanna~\cite{khanna2025light} shows that release rules based
-on wrist force do not work well for light objects, because the force change is small compared to
-the sensor noise. That is where H2 comes from. \todo{I still need to read Li, Rayamane and Khanna
-2025 properly; right now this is from Vignesh's plan.}
+\paragraph{G\'omez Eguiluz et al.\ 2019~\cite{gomez2019reliable}.}
+\emph{Approach.} Shadow hand with BioTac fingertips. An effort controller keeps the contact
+forces near a reference so the grasp survives bumps. When the load force changes by more than a
+threshold, a Kalman-filtered estimate of each finger's force direction is classified (Bayesian,
+one Gaussian per class) into backward/forward/up/down pull or ``joint grasp'' (both holding, no
+intended pull). The hand releases only if ``backward'' (the receiver pulls towards themselves) wins
+for longer than $t_{th}$. Trained from 5--10 trials per direction on foam objects.
+\emph{Metrics.} No user study; perturbations applied by hand on 3 foam objects (cube, cylinder,
+octagonal prism; two unseen in training). 48 trials (4 directions) + 12 joint-grasp trials.
+Direction-classification accuracy vs.\ $t_{th}$ (81.6\% at 0\,s, 95.3\% at 0.15\,s, 96.8\% at
+0.25\,s), time to correct identification (mean 0.27\,s at $t_{th}=0.25$\,s, $\mu+3\sigma$ curve),
+false positives = would release when it shouldn't (1\% at 0.15\,s, 0\% at 0.25\,s), confusion
+matrices, and qualitative sequences (rotate, then pull). So they explicitly trade responsiveness
+against false releases, like H1.
 
-\subsection{Tactile sensing and sensor fusion}
+\paragraph{Rayamane et al.\ 2023~\cite{rayamane2023}.}
+\emph{Approach.} Two-finger gripper with a low-cost vision-based tactile sensor: a latex skin
+with markers, tracked by a camera; pre-processed marker displacement decides when to open
+(threshold-based; sensitivity is a tunable parameter). Rigid and deformable objects
+(e.g.\ raspberries, dough). \todo{gripper model (Robotiq?) and exact threshold not confirmed;
+full text is behind Springer login, ORCA copy blocks downloads from here}
+\emph{Metrics.} Exploratory study, 10 participants, 8 objects: overall success rate 94\% (lowest
+for a cable), plus perceived difficulty, which went down when the sensitivity was lowered.
 
-The GelSight Mini films a soft gel from behind, so we can see the contact area, its shape and how
-the gel shears when the object is pulled. The wrist F/T sensor gives the total load on the object.
-So the two sensors tell us different things. GelSight shows what happens at one finger, and the F/T
-sensor shows how much of the weight the robot is still carrying.
+\paragraph{Marra et al.\ 2026~\cite{marra2026temporal}.}
+\emph{Approach.} Humanoid ergoCub holds a box with both hands. Egocentric RGB, proprioception and
+Xela magnetic tactile fingertips (7 taxels each, 3-axis force per fingertip). Policy: GR00T-N1.5
+vision-language-action model fine-tuned by imitation learning from 400 teleoperated demos (8
+people $\times$ 50) that include hold cases. Two key parts: (i) a Temporal Tactile Encoding,
+a frozen autoencoder over the last $\approx$0.9\,s of fingertip forces (24-dim), and (ii) a
+compliance controller so the hands yield to the person's pull. The operator released $\approx$1\,s
+after a real pull, which defines the target behaviour.
+\emph{Metrics.} Offline: on a 10-episode challenging set, instantaneous force crosses the opening
+threshold 51 times vs.\ 3 with the temporal encoding, and 4 vs.\ 0 sustained false openings.
+User study: 10 new participants, 3 policies (full / no temporal encoding / no compliance), 10 trials
+each (5 should-release, 5 should-hold: taps, wrong-direction pushes, grasp without pull, short
+tugs), 300 trials. Success (release in RR, keep holding for 30\,s in HH): 93 / 54 / 82\%. Success
+with a timing limit $T_r=2.8$\,s ($\mu+2\sigma$ of human release delays in demos): 92 / 45 /
+80\%. Median release delay 1.70 / 2.35 / 2.00\,s. Peak pull force before release 4.07 / 4.67 /
+4.74\,N. Likert 1--7 (no unexpected release, distinguished accidental contact, smoothness,
+satisfaction 6.2 / 3.3 / 4.7), preferred overall 9/10 and rated safest 10/10 for the full policy.
+This is the most complete metric set I found and the closest to what we want.
 
-MiTaS~\cite{krohn2026mitas} uses a wrist camera, a GelSight Mini and an
-Evetac~\cite{funk2024evetac} on a Franka gripper. Each sensor gets its own encoder, the features
-are fused with attention, and a flow-matching policy is trained on five contact-rich tasks. Which
-sensor matters most changes during the task, and more sensors didn't help on every task. For us
-it's mainly the reference for mounting/recording the GelSight Mini (no Evetac in our setup).
+\subsection{Tactile sensing and sensor fusion (not handover)}
 
-\subsection{Gap (first attempt)}
+The GelSight Mini films a soft gel from behind, so we see contact area, shape and shear at one
+finger; the wrist F/T gives the total load the robot still carries. MiTaS~\cite{krohn2026mitas}
+uses a wrist camera, a GelSight Mini and an Evetac~\cite{funk2024evetac} (one per finger) on a
+Franka with a Robotis gripper. Per-sensor CNN encoders, transformer fusion, flow-matching policy
+with a DiT head, 30 demos per task, five contact-rich tasks. Metric: success over 20 trials per
+task: 80\% average vs.\ 35.5\% vision-only and 55.5--63\% for other fusion methods; ablations
+show V+G 51\%, V+E 37\%, so which sensor helps depends on the task. For us mainly the reference
+for recording/encoding the GelSight Mini (no Evetac in our setup).
+
+\subsection{Overview}
 
 \begin{table}[h]
 \centering
-\small
-\begin{tabularx}{\linewidth}{@{}lXXXc@{}}
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}p{2.1cm}p{2.3cm}p{2.5cm}XX@{}}
 \toprule
-Work & Robot / hand & Sensing & Release decision & Hold cases \\
+Work & Robot / hand & Sensing & Release decision & Labels / data \\
 \midrule
-G\'omez Eguiluz 2019 \cite{gomez2019reliable} & Shadow hand & BioTac tactile & pull-direction classifier & yes \\
-Qin 2024 \cite{qin2024release} & \todo{} & robot motion / energy & timing analysis & ? \\
-Rayamane 2023 \cite{rayamane2023} & Robotiq gripper & vision-based tactile & fixed threshold & ? \\
-Khanna 2025 \cite{khanna2025light} & ? & wrist F/T & rule (fails for light objects) & ? \\
-Li 2026 \cite{li2026probing} & ? & wrist F/T + probing & firm-grasp detector & ? \\
-Marra 2026 \cite{marra2026temporal} & bimanual humanoid & vision, proprio., fingertip taxels & learned, temporal & yes \\
-arXiv 2502.17834 \cite{base2025forcerelease} & no real gripper & force & learned & ? \\
+Khanna 2023 \cite{khanna2023dataset} & Baxter & wrist F/T & LSTM on 833\,ms wrench window & human--human grip-force crossing; 8672 handovers \\
+Khanna 2025 \cite{khanna2025light} & Baxter & wrist F/T & VAE-LSTM (GR~2.0); pull-force rule $<$0.8\,kg & human--human, 0.8--2.0\,kg baton + YCB \\
+Li 2026 \cite{li2026probing} & Franka FR3 + Franka Hand & wrist F/T (ATI) + probing motion & online Bayesian model, 99\% confidence & none (model-based); expert video labels for eval \\
+Qin 2024 \cite{qin2024release} & service robot & \todo{} & from manually guided motion & \todo{} \\
+G\'omez Eguiluz 2019 \cite{gomez2019reliable} & Shadow hand & BioTac & Bayesian pull-direction classifier + time window $t_{th}$ & 5--10 trials per direction, foam objects \\
+Rayamane 2023 \cite{rayamane2023} & 2-finger gripper \todo{model} & marker-based optical tactile & threshold on marker motion & none (rule) \\
+Marra 2026 \cite{marra2026temporal} & ergoCub humanoid (bimanual) & RGB, proprio., Xela taxels & VLA policy + temporal tactile encoding + compliance & 400 teleop demos incl.\ hold cases \\
 \midrule
-\textbf{This thesis} & xArm 850 + Robotiq 2F-140 & GelSight Mini, wrist F/T, proprio. & learned, temporal & planned \\
+\textbf{This thesis} & xArm 850 + Robotiq 2F-140 & GelSight Mini, wrist F/T (FT 300-S), proprio. & learned, temporal & own trials, label source open \\
 \bottomrule
 \end{tabularx}
-\caption{Closest work I have found so far. ``?'' means I have not checked it in the paper yet.}
-\label{tab:related}
+\caption{How the closest works decide when to release.}
+\label{tab:approach}
 \end{table}
 
+\begin{table}[h]
+\centering
+\footnotesize
+\begin{tabularx}{\linewidth}{@{}p{2.1cm}Xp{2.4cm}p{1.2cm}X@{}}
+\toprule
+Work & Metrics & Users / trials & Hold cases & Main result \\
+\midrule
+Khanna 2023 \cite{khanna2023dataset} & detection speed, naturalness ranking, preference & 20 & no & ranked most natural by 95\% \\
+Khanna 2025 \cite{khanna2025light} & fastest-release share, Likert (ease, naturalness, drop, safety), ANOVA/t-tests & 20 (motion study) & no & faster for 0.9/1.18\,kg; no gain at 0.09\,kg\chk \\
+Li 2026 \cite{li2026probing} & success = firm grasp at release (expert-labelled), RTLX, SUS & 12, 10 objects each & incidental touch & 97.5\% vs.\ 67.5/65\%\chk \\
+Qin 2024 \cite{qin2024release} & \todo{} & \todo{} & ? & \todo{} \\
+G\'omez Eguiluz 2019 \cite{gomez2019reliable} & direction accuracy, time to detect, false-positive rate, confusion matrix & no users; 60 trials & joint grasp, wrong directions & 96.8\%, 0.27\,s, 0\% FP \\
+Rayamane 2023 \cite{rayamane2023} & success rate, perceived difficulty & 10, 8 objects & ? & 94\% \\
+Marra 2026 \cite{marra2026temporal} & success (RR/HH), success within $T_r$, median release delay, peak pull force, Likert, preference, safest & 10, 300 trials & taps, wrong pulls, short tugs & 93\% success, 1.70\,s delay \\
+\bottomrule
+\end{tabularx}
+\caption{How the closest works measure the outcome.}
+\label{tab:metrics}
+\end{table}
+
+\paragraph{What this means for our metrics.}
+Nobody uses one shared metric. Two groups: (a) objective trial outcomes, i.e.\ success,
+false/premature releases (Gómez, Marra, Li), release delay or which method is faster (Khanna,
+Marra), pull force the person needs (Marra); (b) subjective ratings, i.e.\ Likert on naturalness,
+safety and ease (Khanna, Marra), RTLX/SUS (Li), preference (Khanna, Marra). Only Marra and Gómez
+include explicit ``should hold'' trials, and only Marra reports success and delay separately for
+should-release and should-hold trials. For H1 we need exactly that split: false-release rate on
+hold trials and release delay on release trials, plus a success rate within a time limit like
+Marra's $T_r$. For H2, report per weight class like Khanna 2025. For H3, Likert + preference like
+Marra/Khanna.
+
+\paragraph{Gap.}
 So far I haven't found anyone learning release on a parallel gripper with a vision-based tactile
-sensor + wrist F/T + proprio. Hypotheses: \textbf{H1} GelSight lowers false releases without
+sensor + wrist F/T + proprio. Closest: Rayamane (gripper + optical tactile, but a fixed rule),
+Marra (learned + temporal tactile, but humanoid with taxels), Li/Khanna (wrist F/T only, weak for
+light objects or light touches). Hypotheses: \textbf{H1} GelSight lowers false releases without
 slower release, \textbf{H2} still works for light objects. Later maybe H3 (user preference), H4
 (opening speed).
 
 \todo{still to read (from Vignesh's plan): Chan 2012/2013, Medina 2016, Controzzi 2018, Costanzo
-2021, Penzotti 2025, Khanna 2022.}
+2021, Penzotti 2025, Khanna 2022 (Humanoids, grip-release LSTM).}

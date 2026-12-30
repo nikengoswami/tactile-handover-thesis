@@ -1,91 +1,107 @@
-% Entries marked "note = {TODO ...}" are not verified against the paper yet.
+% Checked 30 Dec 2026: arXiv entries against the arXiv abs page (format as arXiv's
+% "Export BibTeX"), published ones against Crossref (doi.org metadata).
+% Remaining note fields = something still open.
 
 @article{gomez2019reliable,
-  author  = {G{\'o}mez Eguiluz, Augusto and Ra{\~n}{\'o}, I{\~n}aki and Coleman, Sonya A. and McGinnity, T. Martin},
-  title   = {Reliable Robotic Handovers through Tactile Sensing},
-  journal = {Autonomous Robots},
-  volume  = {43},
-  number  = {7},
-  pages   = {1623--1637},
-  year    = {2019},
-  doi     = {10.1007/s10514-018-09823-2}
+  author    = {G{\'o}mez Eguiluz, Augusto and Ra{\~n}{\'o}, I{\~n}aki and Coleman, Sonya A. and McGinnity, T. Martin},
+  title     = {Reliable Robotic Handovers through Tactile Sensing},
+  journal   = {Autonomous Robots},
+  volume    = {43},
+  number    = {7},
+  pages     = {1623--1637},
+  year      = {2019},
+  publisher = {Springer},
+  doi       = {10.1007/s10514-018-09823-2}
 }
 
 @article{qin2024release,
-  author  = {Qin and others},
-  title   = {Exploring the Interaction Strategy and Release Timing for Robot-to-Human Handovers with Manually Guided Motion},
-  journal = {Cognition, Technology \& Work},
-  volume  = {26},
-  number  = {4},
-  pages   = {639--652},
-  year    = {2024},
-  doi     = {10.1007/s10111-024-00773-7},
-  note    = {TODO: full author list; only the abstract has been read}
+  author    = {Qin, Chaolong and Song, Aiguo and Zhu, Lifeng and Zhang, Xiaorui and Wang, Jianzhi and Wei, Linhu and Miao, Tianyuan},
+  title     = {Exploring the Interaction Strategy and Release Timing for Robot-to-Human Handovers with Manually Guided Motion},
+  journal   = {Cognition, Technology \& Work},
+  volume    = {26},
+  number    = {4},
+  pages     = {639--652},
+  year      = {2024},
+  publisher = {Springer},
+  doi       = {10.1007/s10111-024-00773-7}
 }
 
-@article{funk2024evetac,
-  author  = {Funk, Niklas and others},
-  title   = {Evetac: An Event-Based Optical Tactile Sensor for Robotic Manipulation},
-  journal = {IEEE Transactions on Robotics},
-  volume  = {40},
-  pages   = {3812--3832},
-  year    = {2024},
-  eprint  = {2312.01236},
-  archivePrefix = {arXiv},
-  note    = {TODO: full author list}
-}
-
-@misc{krohn2026mitas,
-  author  = {Krohn, Rickmer and others},
-  title   = {Multi-Resolution Tactile Imitation Learning for Contact-Rich Robotic Manipulation},
-  year    = {2026},
-  eprint  = {2606.06281},
-  archivePrefix = {arXiv},
-  howpublished = {arXiv:2606.06281, \url{https://mitas-touch.github.io/}},
-  note    = {TODO: full author list}
-}
-
-@misc{marra2026temporal,
-  author  = {Marra and others},
-  title   = {Temporal Tactile Encoding and Compliance for Intent-Aware Robot-to-Human Bimanual Handover},
-  year    = {2026},
-  howpublished = {arXiv:2609.05282},
-  note    = {TODO: full author list}
-}
-
-@misc{base2025forcerelease,
-  author  = {{TODO}},
-  title   = {Learning Force-Aware Grip Release Behaviours for Handovers},
-  year    = {2025},
-  howpublished = {arXiv:2502.17834},
-  note    = {TODO: exact title and authors (title here is a placeholder from Vignesh's description)}
-}
-
-@misc{li2026probing,
-  author  = {Li and others},
-  title   = {{TODO: title}},
-  year    = {2026},
-  note    = {TODO: full reference. Known only from Vignesh's plan: probing motions plus wrist F/T detect a firm human grasp}
-}
-
-@misc{rayamane2023,
-  author  = {Rayamane and others},
-  title   = {{TODO: title}},
-  year    = {2023},
-  note    = {TODO: full reference. Known only from Vignesh's plan: Robotiq gripper, vision-based tactile sensor, fixed-threshold release}
-}
-
-@misc{khanna2025light,
-  author  = {Khanna, Parag},
-  title   = {{TODO: title}},
-  year    = {2025},
-  note    = {TODO: full reference (KTH). Known only from Vignesh's plan: wrist-force release rules fail for light objects}
+@inproceedings{rayamane2023,
+  author    = {Rayamane, Prasad and Munguia-Galeano, Francisco and Tafrishi, Seyed Amir and Ji, Ze},
+  title     = {Towards Smooth Human-Robot Handover with a Vision-Based Tactile Sensor},
+  booktitle = {Towards Autonomous Robotic Systems (TAROS 2023)},
+  series    = {Lecture Notes in Computer Science},
+  pages     = {431--442},
+  year      = {2023},
+  publisher = {Springer Nature Switzerland},
+  address   = {Cham},
+  doi       = {10.1007/978-3-031-43360-3_35},
+  note      = {LNCS volume number not in Crossref record}
 }
 
 @misc{khanna2023dataset,
-  author  = {Khanna, Parag and others},
-  title   = {{TODO: title} (human--human handover dataset)},
-  year    = {2023},
-  howpublished = {arXiv:2304.02154, \url{https://github.com/paragkhanna1/dataset}},
-  note    = {TODO: full reference}
+  title         = {A Multimodal Data Set of Human Handovers with Design Implications for Human-Robot Handovers},
+  author        = {Khanna, Parag and Bj{\"o}rkman, M{\aa}rten and Smith, Christian},
+  year          = {2023},
+  eprint        = {2304.02154},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.RO},
+  doi           = {10.48550/arXiv.2304.02154},
+  url           = {https://arxiv.org/abs/2304.02154}
+}
+
+@misc{khanna2025light,
+  title         = {Impact of Object Weight in Handovers: Inspiring Robotic Grip Release and Motion from Human Handovers},
+  author        = {Khanna, Parag and Bj{\"o}rkman, M{\aa}rten and Smith, Christian},
+  year          = {2025},
+  eprint        = {2502.17834},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.RO},
+  doi           = {10.48550/arXiv.2502.17834},
+  url           = {https://arxiv.org/abs/2502.17834}
+}
+
+@misc{li2026probing,
+  title         = {Active Contact Sensing for Robust Robot-to-Human Object Handover},
+  author        = {Li, Linfeng and Shao, Lin and Hsu, David},
+  year          = {2026},
+  eprint        = {2605.04610},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.RO},
+  doi           = {10.48550/arXiv.2605.04610},
+  url           = {https://arxiv.org/abs/2605.04610}
+}
+
+@misc{marra2026temporal,
+  title         = {Temporal Tactile Encoding and Compliance for Intent-Aware Robot-to-Human Bimanual Handover},
+  author        = {Marra, Pasquale and Berti, Stefano and Caddeo, Gabriele Mario and Natale, Lorenzo},
+  year          = {2026},
+  eprint        = {2609.05282},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.RO},
+  doi           = {10.48550/arXiv.2609.05282},
+  url           = {https://arxiv.org/abs/2609.05282}
+}
+
+@misc{krohn2026mitas,
+  title         = {Multi-Resolution Tactile Imitation Learning for Contact-Rich Robotic Manipulation},
+  author        = {Krohn, Rickmer and Helmut, Erik and Funk, Niklas and Peters, Jan and Prasad, Vignesh and Chalvatzaki, Georgia},
+  year          = {2026},
+  eprint        = {2606.06281},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.RO},
+  doi           = {10.48550/arXiv.2606.06281},
+  url           = {https://arxiv.org/abs/2606.06281},
+  note          = {CoRL 2026; switch to the proceedings entry once it is out}
+}
+
+@article{funk2024evetac,
+  author    = {Funk, Niklas and Helmut, Erik and Chalvatzaki, Georgia and Calandra, Roberto and Peters, Jan},
+  title     = {Evetac: An Event-Based Optical Tactile Sensor for Robotic Manipulation},
+  journal   = {IEEE Transactions on Robotics},
+  volume    = {40},
+  pages     = {3812--3832},
+  year      = {2024},
+  publisher = {IEEE},
+  doi       = {10.1109/TRO.2024.3428430}
 }
