@@ -198,7 +198,7 @@ def parse_markdown(lines: list[str], available_width: float) -> list[object]:
             story.append(ListFlowable(
                 items,
                 bulletType="1" if ordered else "bullet",
-                start="1",
+                start="1" if ordered else "\u2022",  # a fixed "1" made every bullet read "1"
                 bulletFontName="Helvetica",
                 bulletFontSize=8,
                 bulletColor=RUST,
