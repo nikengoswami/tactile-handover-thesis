@@ -6,6 +6,9 @@
 \usepackage{microtype}
 \usepackage{booktabs}
 \usepackage{tabularx}
+\usepackage{array}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\renewcommand{\tabularxcolumn}[1]{>{\raggedright\arraybackslash}p{#1}}
 \usepackage{xcolor}
 \usepackage[numbers,sort&compress]{natbib}
 \usepackage[hidelinks]{hyperref}
@@ -14,14 +17,14 @@
 \newcommand{\todo}[1]{\textcolor{red}{[TODO: #1]}}
 
 \title{Tactile-Aware Grip Release for Robot-to-Human Handovers\\[0.3em]
-\large Related work + study notes (early draft)}
+\large Related work: approaches and metrics, and study notes (draft for discussion)}
 \author{Niken Goswami}
 \date{\today}
 
 \begin{document}
 \maketitle
 
-\noindent\textit{Early draft, red = still to check.}
+\noindent\textit{Draft for the January meeting. [F] = checked in the full text, [A] = abstract only; red = still open.}
 
 \input{sections/related_work}
 \input{sections/study_design}

@@ -28,11 +28,25 @@ F/T threshold (load drop / pull force, as in \cite{khanna2025light,li2026probing
 GelSight + F/T + proprio. Same trials/labels/splits for all.
 
 \paragraph{Metrics.}
-Following Sec.~\ref{sec:related} (Table~\ref{tab:metrics}), mostly Marra's set
-\cite{marra2026temporal}: false-release rate on hold trials, success and median release delay on
-release trials, success within a time limit $T_r$, peak pull force before release; all per weight
-class (H2). Sweep thresholds $\rightarrow$ safety vs.\ speed curves. Users (H3): Likert +
-preference.
+Following Sec.~\ref{sec:rw-metrics}, all computed on the same trials for every method, reported
+per weight class (H2) and separately for release and hold trials:
+\begin{itemize}
+  \item \textbf{False-release rate} on hold trials and before a firm grasp on release trials
+        (H1 safety; G\'omez, Marra).
+  \item \textbf{Success rate} and \textbf{success within $T_r$} ($T_r$ from the human release
+        delays in our own data, as in Marra) (H1).
+  \item \textbf{Median release delay}, always from the same reference event (onset of the
+        person's pull, detected offline from F/T + video), so that methods are comparable (H1 speed).
+  \item \textbf{Never-released rate} (the robot did not open; Khanna, Li).
+  \item \textbf{Peak pull force} before release (smoothness; Marra).
+  \item \textbf{Safety-vs-speed curves}: false-release rate against median delay while sweeping
+        the decision threshold (G\'omez's $t_{th}$ idea), one curve per method and weight class.
+        H1 holds if the tactile curve lies below the best non-tactile curve.
+  \item \textbf{Subjective} (H3): 7-point Likert (natural, safe, easy, no unexpected release),
+        early / coordinated / delayed judgement (Controzzi), RTLX and SUS (Li), preference.
+\end{itemize}
+Statistics: within-subject, counterbalanced order, paired tests or mixed models over
+participants; 10--20 participants as in the related work.
 
 \paragraph{Data.}
 Split by trial (and participant). Timestamp every stream, align offline \todo{GelSight fps on our

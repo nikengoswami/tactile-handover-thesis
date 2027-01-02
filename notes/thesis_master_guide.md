@@ -292,21 +292,29 @@ Status legend: **Read** = checked in the paper. **Partly** = abstract, HTML or s
 
 ### 4.10 Chan, Parker, Van der Loos, Croft 2012 and 2013
 
-- **2012:** "Grip forces and load forces in handovers: implications for designing human-robot handover controllers", ACM/IEEE HRI 2012. Human-human study: the giver's grip force goes down roughly linearly with the load the receiver takes.
-- **2013:** "A human-inspired object handover controller", International Journal of Robotics Research 32(8), 971-983 (doi 10.1177/0278364913488806). A robot controller that sets its grip force from the measured load share, so it releases smoothly as the human takes the weight.
-- Status: **Not read** (paywalled); content from how other papers describe them. The classic "release proportional to load share" approach. It needs a gripper with continuous force control, which our 2F-140 does not have.
+- **2012** (ACM/IEEE HRI 2012, pp. 9-16; Status: abstract): 18 participants in pairs handed over weighted objects while grip and load forces were measured. Giver and receiver both adjust grip force to the load they carry. "Social contract": the **giver is responsible for safety** (not dropping), the **receiver for efficiency**. Handover grip behaviour differs from picking up/placing, so robots need a handover-specific strategy.
+- **2013** (IJRR 32(8), 971-983; Status: abstract): a controller on a PR2 robot that **regulates its grip force according to the measured load force**, so it lets go gradually as the person takes the weight. A user study comparing four variants found it human-like and preferred.
+- **Why not ours:** needs continuous grip-force control while holding; the 2F-140 only takes position/speed/force set-points, so our release is one "open" command. We take the load-share idea (as a baseline and F/T feature) and "the giver is responsible for safety" (false releases matter most).
 
 ### 4.11 Medina, Duvallet, Karnam, Billard 2016: A Human-Inspired Controller for Fluid Human-Robot Handovers
 
-- **Reference:** IEEE-RAS Humanoids 2016, pp. 324-331 (doi 10.1109/HUMANOIDS.2016.7803296), EPFL. Status: **Not read** (paywalled). Known: a human-inspired controller for fluid handovers, focusing on smooth motion and force-based release. On the reading list.
+- **Reference:** IEEE-RAS Humanoids 2016, pp. 324-331 (EPFL). Status: abstract.
+- Treats approach, passing and retraction as **one continuous process** (not separate phases), with a bi-directional, time-independent dynamical model learned from human-human experiments. 7-DoF arm + 16-DoF humanoid hand. Result: smooth handovers and **lower internal forces** with the human than traditional switching approaches.
+- **Why not ours:** dexterous hand and continuous force control; our question is the discrete release moment. Metric we note: interaction (internal) force.
 
-### 4.12 Controzzi et al. 2018
+### 4.12 Controzzi, Singh, Cini, Cecchini, Wing, Cipriani 2018
 
-- Grip-force study of human-human handovers (Sant'Anna Pisa). Status: **Not read** (repository blocked automated download). Related open papers by the same group show that givers adjust their grip release to the receiver's reaching speed and to vision. On the reading list.
+- **Reference:** Experimental Brain Research 236(12), 3363-3377 (open access). Status: Read.
+- **Study 1 (human-human):** 14 passers, a 160 g object with two ATI Nano17 F/T sensors, receiver reaching slow/medium/fast, passer with or without vision. With vision the passer starts releasing **in sync with the contact** (4.6 +/- 15.6 ms), regardless of speed; blindfolded the start is **delayed (~108 ms)** and grows with receiver speed. Release speed correlates with receiver speed. So humans release predictively from vision, reactively from touch.
+- **Study 2 (robot hand -> human):** IH2 Azzurra hand, release triggered when the **wrist force exceeds 0.34 or 0.8 N** (onset 29 vs 74 ms after contact), release duration 155-800 ms; 11 participants, 12 conditions, 144 trials each. Nine-point scales (satisfied, natural) + "early / coordinated / delayed"; ANOVA. **More reactive, shorter releases were rated better.**
+- **What we take:** tens of milliseconds of delay are noticeable (delay is a real metric); the release profile matters (H4); the "early/coordinated/delayed" question. It used one light object and no hold trials, so it says nothing about false releases.
 
-### 4.13 Penzotti and Controzzi 2025
+### 4.13 Penzotti and Controzzi 2025: Enhancing Object Release Fluency in Robot to Human Handover Using Proprioceptive and Exteroceptive Information
 
-- International Journal of Social Robotics (doi prefix s12369-025-01216-7). A robot handover study evaluated with 15 participants handing over a test object (from a search snippet). Status: **Not read** (repository blocked). On the reading list.
+- **Reference:** International Journal of Social Robotics 17(10), 2123-2132. Status: abstract (full text behind login).
+- Two modules on a robot arm with a sensorised artificial hand: a **filter that interprets the interaction forces** to decide when release starts, and a **bio-inspired release law** coordinated with the observed kinematics of the receiver. 15 participants, different reaching dynamics, 180 trials.
+- **Results:** no failed handover in 180 trials, coordinated with the receiver, but **did not outperform fast feed-forward releases**.
+- **What we take:** simple fast releases are strong baselines; release timing and release profile are separate questions.
 
 ### 4.14 MiTaS: Krohn, Helmut, Funk, Peters, Prasad, Chalvatzaki 2026 (Rickmer's paper)
 
@@ -350,6 +358,8 @@ Status legend: **Read** = checked in the paper. **Partly** = abstract, HTML or s
 
 | Work | Metrics | Users / trials | Hold cases | Main result |
 | --- | --- | --- | --- | --- |
+| Controzzi 2018 | release onset, 9-pt satisfied/natural, early/coordinated/delayed | 11; 144 each | no | reactive, short release preferred |
+| Penzotti 2025 | failures, coordination | 15; 180 | ? | 0 failures, not better than feed-forward |
 | Khanna 2023 | detection speed, naturalness ranking | 20 | no | most natural for 95% |
 | Khanna 2025 | which triggers first, never-triggered, Likert, preference | 20; 4 per object/strategy | no | GR 2.0 fastest 62/71%; early releases at 0.09 kg |
 | Li 2026 | success = firm grasp at release, RTLX, SUS | 12; 10 per method | incidental touch | 97.5% vs 67.5/65% |
@@ -534,7 +544,7 @@ Open decisions:
 3. **Hold-trial types** and how many trials per condition.
 4. **Metrics** (proposal: Marra's set + per weight class).
 5. **Compliance** (admittance loop on the xArm with the Robotiq F/T: jitter risk).
-6. Get the paywalled papers via the TU library: Qin 2024, Rayamane 2023, Chan 2012/2013, Medina 2016, Controzzi 2018, Penzotti 2025, Khanna 2022.
+6. Get the paywalled full texts via the TU library: Qin 2024, Rayamane 2023, Chan 2012/2013, Medina 2016, Penzotti 2025, Khanna 2022 (abstracts are already in).
 
 ## 12. Meeting Preparation
 
@@ -607,7 +617,7 @@ Open decisions:
 ## Sources and Verification Notes
 
 - Papers verified in full text or PDF: Khanna 2023, Khanna 2025 (release part), Li 2026, Marra 2026, Gómez Eguiluz 2019, MiTaS. BibTeX for all is in `latex/refs.bib`, checked against arXiv and Crossref.
-- Partly read: Costanzo 2021 (HTML summary), Rayamane 2023 (snippets), Qin 2024 (abstract), Evetac (abstract).
-- Not read (paywalled or blocked): Khanna 2022, Chan 2012, Chan 2013, Medina 2016, Controzzi 2018, Penzotti 2025. Descriptions come from how other papers and Vignesh's plan describe them.
+- Also read in full: Controzzi 2018 (open access).
+- Abstract only (paywalled): Khanna 2022, Chan 2012, Chan 2013, Medina 2016, Penzotti 2025, Qin 2024; partly: Costanzo 2021 (HTML summary), Rayamane 2023 (snippets), Evetac.
 - Hardware facts: Vignesh's plan chat and adapter pages; sensor noise and GelSight fps are datasheet values still to check on our units.
 - Timeline: project notes (CLAUDE.md); IROS date unconfirmed.
